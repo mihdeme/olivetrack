@@ -83,6 +83,8 @@ function SignIn({ onLogin }: { onLogin: (u: User) => void }) {
 
 function Workspace({ user, onLogout }: { user: User; onLogout: () => void }) {
   const [screen, setScreen] = useState<Screen>('accueil')
+  const [openStock,setOpenStock]=useState(false)
+  const navigate=(next:Screen)=>{setOpenStock(false);setScreen(next)}
   const current = descriptions[screen]
   return <div className="app-shell">
     <header className="topbar"><Brand /><button className="logout" onClick={onLogout} aria-label="Se déconnecter"><LogOut size={18}/></button></header>
@@ -90,14 +92,14 @@ function Workspace({ user, onLogout }: { user: User; onLogout: () => void }) {
       <div className="eyebrow">OLIVETRACK  /  CARNET DE CAMPAGNE</div>
       <h1>{current.heading}</h1>
       <p className="lead">{current.description}</p>
-      {screen === 'accueil' && <HomeEdition onNavigate={setScreen}/>}
+      {screen === 'accueil' && <HomeEdition onNavigate={navigate} onStock={()=>{setOpenStock(true);setScreen('recolte')}}/>}
       {screen === 'ouvriers' && <WorkerRegister/>}
-      {screen === 'recolte' && <FieldDay/>}
+      {screen === 'recolte' && <FieldDay initialTab={openStock?'stock':'pointage'}/>}
       {screen === 'caisse' && <Phase5/>}
       {screen === 'bilans' && <Reports/>}
       <p className="signed-in">Session ouverte : {user.email}</p>
     </main>
-    <nav className="bottom-nav" aria-label="Navigation principale">{tabs.map(tab => { const Icon=tab.icon; return <button key={tab.id} onClick={() => setScreen(tab.id)} aria-current={screen === tab.id ? 'page' : undefined} className={screen === tab.id ? 'active' : ''}><Icon size={21}/><span>{tab.label}</span></button> })}</nav>
+    <nav className="bottom-nav" aria-label="Navigation principale">{tabs.map(tab => { const Icon=tab.icon; return <button key={tab.id} onClick={() => navigate(tab.id)} aria-current={screen === tab.id ? 'page' : undefined} className={screen === tab.id ? 'active' : ''}><Icon size={21}/><span>{tab.label}</span></button> })}</nav>
   </div>
 }
 
