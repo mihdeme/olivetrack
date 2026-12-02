@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
 import { CalendarDays, CheckCircle2, FileDown, FileText, Printer, RefreshCcw, ShieldCheck } from 'lucide-react'
 import { money } from './phase3-data'
-import { formatDate, isoToday, payrollRows, harvestRows, buyerRows, financeRows, readReportData, period, type ReportData, type ReportKind } from './report-data'
+import { formatDate, isoToday, payrollRows, harvestRows, buyerRows, financeRows, reportFinanceTotals, readReportData, period, type ReportData, type ReportKind } from './report-data'
 import './report-print.css'
+import {stockReport} from './stock-report'
 import { BackupPanel } from './BackupPanel'
 
 type Column={label:string;ratio:number;numeric?:boolean}
@@ -13,6 +14,7 @@ const specs:{kind:ReportKind;label:string;description:string}[]=[
  {kind:'harvest',label:'Récolte quotidienne',description:'Présences, affectations, sacs et rémunérations.'},
  {kind:'buyers',label:'Ventes & acheteurs',description:'Créances, ventes, encaissements et soldes.'},
  {kind:'finance',label:'Bilan financier',description:'Recettes, dépenses, paies et flux financiers.'},
+ {kind:'stock',label:'État du stock',description:'Stock initial, production, livraisons, ajustements et solde.'},
 ]
 const sum=(values:number[])=>values.reduce((a,b)=>a+b,0)
 function createContent(data:ReportData,kind:ReportKind,start:string,end:string):Content{
@@ -46,7 +48,7 @@ function createContent(data:ReportData,kind:ReportKind,start:string,end:string):
   const attendance=data.attendances.filter(a=>{const date=dates.get(a.work_day_id);return Boolean(date&&period(date,start,end))})
    .sort((a,b)=>(dates.get(a.work_day_id)??'').localeCompare(dates.get(b.work_day_id)??'')||
     (data.workers.find(w=>w.id===a.worker_id)?.full_name??'').localeCompare(data.workers.find(w=>w.id===b.worker_id)?.full_name??'','fr'))
-  const sacks=sum(rows.map(r=>r.sacks)),comp=sum(rows.map(r=>r.amount))
+  const sacks=stockReport(data.stockMovements,start,end).harvested,comp=sum(rows.map(r=>r.amount))
   return {
    title:'Journal quotidien de récolte',subtitle:'Une ligne par ouvrier présent et par jour ; les sacs collectifs sont récapitulés en tête.',
    columns:[{label:'Date',ratio:13},{label:'Ouvrier',ratio:26},{label:'Groupe / statut',ratio:27},{label:'Mode',ratio:20},{label:'Gains',ratio:18,numeric:true}],
@@ -57,8 +59,8 @@ function createContent(data:ReportData,kind:ReportKind,start:string,end:string):
     return {key:key+i,cells:[dates.get(a.work_day_id)??'',data.workers.find(w=>w.id===a.worker_id)?.full_name??'Ouvrier archivé',
      a.group_id?groups.get(a.group_id)??'Groupe archivé':'Sans groupe',mode,money(earningByWorkerDay.get(key)??0)]}
    }),
-   metrics:[{label:'Présences pointées',value:String(attendance.length)},{label:'Sacs valorisés',value:String(sacks)},{label:'Gains acquis',value:money(comp)},{label:'Journées actives',value:String(new Set(attendance.map(a=>a.work_day_id)).size)}],
-   footnote:'Les sacs collectifs sont comptés une seule fois par groupe. Le nombre de sacs livrés chez les acheteurs est suivi séparément et ne doit pas être additionné aux sacs récoltés.'
+   metrics:[{label:'Présences pointées',value:String(attendance.length)},{label:'Sacs récoltés',value:String(sacks)},{label:'Gains acquis',value:money(comp)},{label:'Journées actives',value:String(new Set(attendance.map(a=>a.work_day_id)).size)}],
+   footnote:'Les sacs collectifs sont comptés une seule fois par groupe. La production supplémentaire est incluse dans le total, indépendamment des salaires. Le nombre de sacs livrés chez les acheteurs est suivi séparément et ne doit pas être additionné aux sacs récoltés.'
   }
  }
  if(kind==='buyers'){
@@ -72,25 +74,43 @@ function createContent(data:ReportData,kind:ReportKind,start:string,end:string):
    footnote:'Un solde négatif est un crédit ou une avance reçue de l’acheteur. Une vente valorisée n’est pas un paiement reçu.'
   }
  }
+ if(kind==='stock'){
+  const r=stockReport(data.stockMovements,start,end)
+  const reliable=data.stock.enabled&&data.stock.unknown_deliveries===0
+  return {
+   title:'État du stock d’olives',subtitle:reliable?'Inventaire physique en sacs · clôture quotidienne.':'Stock non confirmé · contrôle non activé ou livraisons incomplètes.',
+   columns:[{label:'Date',ratio:20},{label:'Récoltés',ratio:18,numeric:true},{label:'Livrés nets',ratio:18,numeric:true},{label:'Ajustements',ratio:22,numeric:true},{label:'Stock final',ratio:22,numeric:true}],
+   rows:r.rows.map(d=>({key:d.date,cells:[d.date,String(d.harvested),String(d.delivered),String(d.adjustments),reliable?String(d.closing):'—']})),
+   metrics:[{label:'Stock initial',value:reliable?String(r.opening)+' sacs':'—'},{label:'Récoltés',value:String(r.harvested)+' sacs'},{label:'Livrés nets',value:String(r.delivered)+' sacs'},{label:'Stock final',value:reliable?String(r.closing)+' sacs':'—'}],
+   footnote:'Stock final = stock initial + récoltes − livraisons nettes + ajustements signés ('+r.adjustments+' sacs). Les annulations sont comptées à leur date propre. Les quantités livrées négatives représentent des annulations. Les sacs supplémentaires sont inclus une seule fois.'
+  }
+ }
  const rows=financeRows(data,start,end)
- const t=(key:'sales'|'received'|'expense'|'wages')=>sum(rows.map(r=>r[key]))
+ const f=reportFinanceTotals(data,start,end)
  return {
   title:'Bilan financier de campagne',subtitle:'Mouvements enregistrés sur la période, hors fonds de caisse d’ouverture.',
-  columns:[{label:'Date',ratio:13},{label:'Référence / contrepartie',ratio:29},{label:'Ventes',ratio:17,numeric:true},{label:'Encaissé',ratio:17,numeric:true},{label:'Dépenses',ratio:17,numeric:true},{label:'Paies',ratio:17,numeric:true}],
-  rows:rows.map((r,i)=>({key:String(i),cells:[r.date,r.detail+(r.kind.endsWith('_reversal')?' (annulation)':''),...(['sales','received','expense','wages'] as const).map(k=>r[k]===0?'—':money(r[k]))]})),
-  metrics:[{label:'Ventes valorisées',value:money(t('sales'))},{label:'Encaissements réels',value:money(t('received'))},{label:'Frais payés',value:money(t('expense'))},{label:'Flux net (après paies)',value:money(t('received')-t('expense')-t('wages'))}],
-  footnote:'Le flux net = encaissements moins frais et paiements ouvriers. Ce n’est ni le résultat comptable ni le solde des espèces/banque : les apports initiaux et transferts ne sont pas enregistrés.'
+  columns:[{label:'Date',ratio:13},{label:'Référence / contrepartie',ratio:29},{label:'Ventes',ratio:17,numeric:true},{label:'Encaissé',ratio:17,numeric:true},{label:'Autres frais',ratio:17,numeric:true},{label:'Paies',ratio:17,numeric:true}],
+  rows:rows.map((r,i)=>({key:String(i),cells:[r.date,r.detail,...(['sales','received','expense','wages'] as const).map(k=>r[k]===0?'—':money(r[k]))]})),
+  metrics:[{label:'Ventes valorisées',value:money(f.sold)},{label:'Encaissements réels',value:money(f.received)},{label:'Dépenses totales payées',value:money(f.totalExpenses)},{label:'Flux financier net',value:money(f.cashFlow)}],
+  footnote:'Dépenses totales : '+money(f.workerPaid)+' de paies nettes + '+money(f.otherExpenses)+' d’autres frais. Gains acquis : '+money(f.earned)+'. Résultat estimé sur ventes : '+money(f.estimatedResult)+' (stock invendu non valorisé). Le flux net = encaissements moins dépenses totales. Ce n’est ni le résultat comptable ni le solde des espèces/banque : les apports initiaux et transferts ne sont pas enregistrés.'
  }
 }
-function paginate(rows:ReportRow[]):ReportRow[][]{
+function paginate(rows:ReportRow[],compact=false):ReportRow[][]{
  const size=14
+ const limit=compact?9:size
  if(rows.length===0)return [[]]
  const result:ReportRow[][]=[]
- for(let i=0;i<rows.length;i+=size)result.push(rows.slice(i,i+size))
+ let page:ReportRow[]=[],units=0
+ for(const row of rows){
+  const cost=Math.max(1,Math.ceil(Math.max(...row.cells.map(c=>c.length))/48))
+  if(page.length&&(units+cost>limit||page.length>=limit)){result.push(page);page=[];units=0}
+  page.push(row);units+=cost
+ }
+ if(page.length)result.push(page)
  return result
 }
 function Pages({content,start,end,generated}:{content:Content;start:string;end:string;generated:string}){
- const pages=paginate(content.rows)
+ const pages=paginate(content.rows,content.title==='Bilan financier de campagne')
  const colwidth=content.columns.reduce((n,c)=>n+c.ratio,0)
  return <div className="report-document">
   {pages.map((page,index)=><article className="report-page" key={index}>
@@ -139,8 +159,8 @@ export function Reports(){
  const [prepared,setPrepared]=useState<{start:string;end:string;kind:ReportKind}|null>(null)
  const ready=Boolean(content&&prepared?.start===start&&prepared?.end===end&&prepared?.kind===kind)
  async function prepare(){
-  if(start>end){setError('La date de début doit précéder la date de fin.');return}
-  setPending(true);setError('')
+  if(!start||!end||start>end){setError('La date de début doit précéder la date de fin.');return}
+  setPending(true);setError('');setPrepared(null)
   try{
    const data=await readReportData()
    setSnapshot(data);setPrepared({start,end,kind})
@@ -151,19 +171,27 @@ export function Reports(){
  function updateKind(k:ReportKind){setKind(k);setPrepared(null)}
  function print(){
   if(!ready)return
+  // Refuse to silently print clipped content, regardless of long names or browser font metrics.
+  const pages=Array.from(document.querySelectorAll<HTMLElement>('.report-page'))
+  const clipped=pages.some(page=>{
+   const footer=page.querySelector('.report-footer')?.getBoundingClientRect()
+   const body=page.querySelector('.report-notes')??page.querySelector('.report-table')
+   return !footer||!body||body.getBoundingClientRect().bottom>footer.top-4
+  })
+  if(!pages.length||clipped){setError('Une page dépasse la zone imprimable. Réduis la période ou signale ce rapport avant impression.');return}
   window.print()
  }
  return <section className="reports-module">
-  <div className="reports-intro"><span className="field-kicker">DOCUMENTS · FORMAT A4</span><h2>Des rapports prêts à signer.</h2><p>Quatre états générés à partir des données réelles de ta campagne, mis en page pour le papier A4 et le PDF.</p></div>
-  <div className="reports-options">{specs.map(s=><button key={s.kind} type="button" className={kind===s.kind?'chosen':''} onClick={()=>updateKind(s.kind)}><FileText size={19}/><span><strong>{s.label}</strong><small>{s.description}</small></span></button>)}</div>
+  <div className="reports-intro"><span className="field-kicker">DOCUMENTS · FORMAT A4</span><h2>Des rapports prêts à signer.</h2><p>Cinq états générés à partir des données réelles de ta campagne, mis en page pour le papier A4 et le PDF.</p></div>
+  <div className="reports-options">{specs.map(s=><button key={s.kind} type="button" disabled={pending} className={kind===s.kind?'chosen':''} onClick={()=>updateKind(s.kind)}><FileText size={19}/><span><strong>{s.label}</strong><small>{s.description}</small></span></button>)}</div>
   <div className="reports-controls">
-   <label>Du<input type="date" value={start} onChange={e=>{setStart(e.target.value);setPrepared(null)}}/></label>
-   <label>Au<input type="date" value={end} onChange={e=>{setEnd(e.target.value);setPrepared(null)}}/></label>
+   <label>Du<input type="date" disabled={pending} value={start} onChange={e=>{setStart(e.target.value);setPrepared(null)}}/></label>
+   <label>Au<input type="date" disabled={pending} value={end} onChange={e=>{setEnd(e.target.value);setPrepared(null)}}/></label>
    <button type="button" className="field-primary" disabled={pending||!start||!end} onClick={()=>void prepare()}><RefreshCcw size={17}/>{pending?'Préparation…':'Générer l’aperçu A4'}</button>
    {error&&<p className="data-error" role="alert">{error}</p>}
   </div>
   {ready&&content&&<div className="reports-ready">
-   <div className="reports-ready-actions"><div><CheckCircle2 size={19}/><span><strong>Rapport prêt</strong><small>{content.rows.length} lignes · {paginate(content.rows).length} page(s) A4</small></span></div>
+   <div className="reports-ready-actions"><div><CheckCircle2 size={19}/><span><strong>Rapport prêt</strong><small>{content.rows.length} lignes · {paginate(content.rows,kind==='finance').length} page(s) A4</small></span></div>
     <button type="button" className="reports-print-btn" onClick={print}><FileDown size={17}/> Imprimer / Enregistrer PDF</button>
    </div>
    <p className="reports-ios-hint"><ShieldCheck size={15}/> Sur iPhone, touche « Imprimer / Enregistrer PDF », ouvre l’aperçu d’impression puis utilise Partager → Enregistrer dans Fichiers pour conserver le PDF.</p>

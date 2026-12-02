@@ -1,9 +1,12 @@
 import { supabase } from './supabase'
 import { listWorkers, type Worker } from './phase2-data'
 import { listBuyers, listLedger, type Buyer, type Entry } from './phase5-data'
-import { readPayroll, type WorkerPayment } from './phase4-data'
+import { readPayroll, paymentLabels, type WorkerPayment, type PaymentKind } from './phase4-data'
+import {getStockSummary,listStockMovements,type StockMovement,type StockSummary} from './stock-data'
+import {financeLines,financePeriod,financeTotals} from './finance'
+import {categoryLabels,kindLabels,type ExpenseCategory} from './phase5-data'
 
-export type ReportKind='payroll'|'harvest'|'buyers'|'finance'
+export type ReportKind='payroll'|'harvest'|'buyers'|'finance'|'stock'
 export type Day={id:string;work_date:string}
 export type Group={id:string;work_day_id:string;name:string}
 export type AttendanceRow={work_day_id:string;worker_id:string;group_id:string|null}
@@ -13,7 +16,8 @@ export type Individual={work_day_id:string;worker_id:string;mode:string;quantity
 export type ReportData={
  workers:Worker[];buyers:Buyer[];ledger:Entry[];payments:WorkerPayment[];
  days:Day[];groups:Group[];attendances:AttendanceRow[];
- harvests:Harvest[];groupEarnings:GroupEarning[];individual:Individual[]
+ harvests:Harvest[];groupEarnings:GroupEarning[];individual:Individual[];
+ stock:StockSummary;stockMovements:StockMovement[]
 }
 function db(){if(!supabase)throw Error('Supabase non configuré.');return supabase}
 type Table='work_days'|'harvest_groups'|'attendances'|'group_harvests'|'worker_earnings'|'worker_day_compensations'
@@ -30,8 +34,16 @@ async function pages<T>(table:Table,columns:string,sort:string):Promise<T[]>{
   if(result.length>50000)throw Error('Trop de lignes : choisis une période plus courte.')
  }
 }
+async function allStockMovements():Promise<StockMovement[]>{
+ const rows:StockMovement[]=[]
+ for(let offset=0;;offset+=100){
+  const page=await listStockMovements({offset,limit:100});rows.push(...page.rows)
+  if(!page.hasMore)return rows
+  if(rows.length>=50000)throw Error('Historique de stock trop volumineux.')
+ }
+}
 export async function readReportData():Promise<ReportData>{
- const [workers,buyers,ledger,payroll,days,groups,attendances,harvests,groupEarnings,individual]=await Promise.all([
+ const [workers,buyers,ledger,payroll,days,groups,attendances,harvests,groupEarnings,individual,stock,stockMovements]=await Promise.all([
   listWorkers(),listBuyers(),listLedger(),readPayroll(),
   pages<Day>('work_days','id,work_date','id'),
   pages<Group>('harvest_groups','id,work_day_id,name','id'),
@@ -39,8 +51,9 @@ export async function readReportData():Promise<ReportData>{
   pages<Harvest>('group_harvests','id,work_day_id,group_id,sacks,rate_cents,total_cents','id'),
   pages<GroupEarning>('worker_earnings','harvest_id,worker_id,amount_cents','harvest_id'),
   pages<Individual>('worker_day_compensations','work_day_id,worker_id,mode,quantity,rate_cents,amount_cents','id'),
+  getStockSummary(),allStockMovements(),
  ])
- return {workers,buyers,ledger,payments:payroll.payments,days,groups,attendances,harvests,groupEarnings,individual}
+ return {workers,buyers,ledger,payments:payroll.payments,days,groups,attendances,harvests,groupEarnings,individual,stock,stockMovements}
 }
 export function period(date:string,start:string,end:string){return date>=start&&date<=end}
 export function isoToday(){
@@ -107,19 +120,21 @@ export function buyerRows(data:ReportData,start:string,end:string){
   .sort((a,b)=>a.name.localeCompare(b.name,'fr'))
 }
 export function financeRows(data:ReportData,start:string,end:string){
- const rows:{date:string;kind:string;detail:string;sales:number;received:number;expense:number;wages:number}[]=data.ledger.filter(x=>period(x.entry_date,start,end))
-  .map(e=>({
-   date:e.entry_date,kind:e.kind,detail:e.buyer_id?data.buyers.find(b=>b.id===e.buyer_id)?.name??'Acheteur supprimé':
-    e.category??'Dépense',
-   sales:e.kind.startsWith('sale')?e.amount_cents:0,
-   received:e.kind.startsWith('receipt')?e.amount_cents:0,
-   expense:e.kind.startsWith('expense')?e.amount_cents:0,
-   wages:0,
-  }))
+ const entries=new Map(data.ledger.map(e=>[e.id,e]))
+ const buyers=new Map(data.buyers.map(b=>[b.id,b.name]))
  const names=new Map(data.workers.map(w=>[w.id,w.full_name]))
- for(const p of data.payments.filter(p=>period(p.payment_date,start,end))){
-  rows.push({date:p.payment_date,kind:p.kind,detail:names.get(p.worker_id)??'Ouvrier archivé',
-   sales:0,received:0,expense:0,wages:p.amount_cents})
- }
- return rows.sort((a,b)=>a.date.localeCompare(b.date)||a.detail.localeCompare(b.detail,'fr'))
+ return financePeriod(financeLines(data.ledger,data.payments),start,end).reverse().map(l=>{
+  const e=l.source==='campaign'?entries.get(l.id):undefined
+  const label=l.source==='worker'?paymentLabels[l.kind as PaymentKind]:e?kindLabels[e.kind]:''
+  const party=l.source==='worker'?names.get(l.partyId??'')??'Ouvrier archivé':e?.buyer_id?buyers.get(e.buyer_id)??'Acheteur archivé':e?.category?categoryLabels[e.category as ExpenseCategory]:''
+  return {date:l.date,kind:l.kind,detail:[label,party].filter(Boolean).join(' · '),
+   sales:l.bucket==='sale'?l.amountCents:0,
+   received:l.bucket==='receipt'?l.amountCents:0,
+   expense:l.bucket==='expense'?l.amountCents:0,
+   wages:l.bucket==='worker'?l.amountCents:0}
+ })
+}
+export function reportFinanceTotals(data:ReportData,start:string,end:string){
+ const earnings=payrollRows(data,start,end).map(r=>({worker_id:r.id,amount_cents:r.earned}))
+ return financeTotals(financePeriod(financeLines(data.ledger,data.payments),start,end),earnings)
 }

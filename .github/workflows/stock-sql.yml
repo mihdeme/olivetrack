@@ -1,0 +1,55 @@
+name: Stock SQL integration
+on:
+  push:
+    branches: ['phase-8-stock-finance']
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  stock-sql:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: local-test-only
+          POSTGRES_DB: olivetrack_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PGHOST: localhost
+      PGPORT: 5432
+      PGUSER: postgres
+      PGPASSWORD: local-test-only
+      PGDATABASE: olivetrack_test
+    steps:
+      - uses: actions/checkout@v4
+      - name: Local auth shim (no production connection)
+        run: |
+          psql -X -v ON_ERROR_STOP=1 <<'SQL'
+          create role anon nologin;
+          create role authenticated nologin;
+          create schema auth;
+          create function auth.uid() returns uuid language sql stable
+          as $$ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;
+          grant usage on schema auth to anon,authenticated;
+          grant execute on function auth.uid() to anon,authenticated;
+          SQL
+      - name: Replay existing schema in dependency order
+        run: |
+          for name in phase2_workforce phase2_indexes phase2_privileges phase3_harvest_earnings phase3_fk_indexes phase4_worker_payments phase4_indexes phase45_individual_compensation phase45_bulk_attendance phase45_payment_balance one_step_worker_status phase5_campaign_ledger phase5_indexes; do
+            psql -X -v ON_ERROR_STOP=1 -f "supabase/migrations/20261114_${name}.sql"
+          done
+      - name: Apply pending phase 8.1 and exercise SQL
+        run: |
+          psql -X -v ON_ERROR_STOP=1 -f supabase/pending/phase8_1_stock.sql
+          psql -X -v ON_ERROR_STOP=1 -f supabase/tests/phase8_1_stock.sql
+
+      - name: Concurrent deliveries and populated RLS check
+        run: bash supabase/tests/phase8_stock_concurrency.sh

@@ -33,7 +33,7 @@ test('Owner-only atomic bulk attendance supports 100 workers and three actions',
  assert.match(data,/\.rpc\('bulk_attendance'/)
 })
 test('Mobile field interface has search, filters, bulk selection and distinct stages',()=>{
- assert.match(app,/<FieldDay\/>/)
+ assert.match(app,/<FieldDay initialTab=/)
  for(const term of ['pointage','groupes','gains','field-search','Sélection multiple','bulkAttendance','WorkerStatusSheet','Sans groupe'])
   assert.match(field,new RegExp(term))
  assert.match(field,/aria-label="Rechercher un ouvrier"/)
@@ -44,6 +44,6 @@ test('Home dashboard uses actual API data, no fabricated placeholder totals',()=
  assert.match(app,/<HomeEdition/)
  assert.match(home,/listWorkers\(\)/)
  assert.match(home,/readPayroll\(\)/)
- assert.match(home,/group_harvests/)
- assert.match(home,/worker_day_compensations/)
+ assert.match(home,/getStockSummary\(\)/)
+ assert.match(home,/financeTotals\(financeLines/)
 })

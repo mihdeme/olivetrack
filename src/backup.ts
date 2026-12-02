@@ -3,11 +3,12 @@ import { supabase } from './supabase'
 export const backupTables=[
  'workers','work_days','harvest_groups','attendances',
  'group_harvests','worker_earnings','worker_day_compensations',
- 'worker_payments','olives_buyers','campaign_ledger'
+ 'worker_payments','olives_buyers','campaign_ledger',
+ 'stock_control','daily_extra_production','stock_adjustments'
 ] as const
 export type BackupTable=typeof backupTables[number]
 export type CampaignBackup={
- schema:'olivetrack-export-v1'
+ schema:'olivetrack-export-v2'
  exported_at:string
  source:'supabase-owner-readonly'
  tables:Record<BackupTable,unknown[]>
@@ -34,7 +35,7 @@ export async function prepareBackup():Promise<CampaignBackup>{
  const tables={} as Record<BackupTable,Row[]>
  const row_counts={} as Record<BackupTable,number>
  backupTables.forEach((name,i)=>{tables[name]=results[i];row_counts[name]=results[i].length})
- return {schema:'olivetrack-export-v1',exported_at:new Date().toISOString(),
+ return {schema:'olivetrack-export-v2',exported_at:new Date().toISOString(),
   source:'supabase-owner-readonly',tables,row_counts}
 }
 export function downloadBackup(data:CampaignBackup){
