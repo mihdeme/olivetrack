@@ -24,7 +24,7 @@ function adjacentDate(iso:string,days:number){
 function message(e:unknown){return e instanceof Error?e.message:'Une erreur est survenue.'}
 function formatDate(s:string){return new Date(s+'T12:00:00').toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})}
 
-export function FieldDay(){
+export function FieldDay({initialTab='pointage'}:{initialTab?:Tab}={}){
  const [date,setDate]=useState(localDate)
  const [day,setDay]=useState<WorkDay|null>(null)
  const [workers,setWorkers]=useState<Worker[]>([])
@@ -33,7 +33,7 @@ export function FieldDay(){
  const [individual,setIndividual]=useState<IndividualCompensation[]>([])
  const [harvests,setHarvests]=useState<GroupHarvest[]>([])
  const [extra,setExtra]=useState<ExtraProduction|null>(null)
- const [tab,setTab]=useState<Tab>('pointage')
+ const [tab,setTab]=useState<Tab>(initialTab)
  const [filter,setFilter]=useState<Filter>('all')
  const [search,setSearch]=useState('')
  const [selected,setSelected]=useState<string[]>([])
