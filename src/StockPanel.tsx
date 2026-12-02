@@ -43,6 +43,7 @@ export function StockPanel({date}:{date:string}){
  const [reason,setReason]=useState('')
  const [adjustDate,setAdjustDate]=useState(date)
  const request=useRef(crypto.randomUUID())
+ const lastPayload=useRef('')
  const reload=useCallback(async()=>{
   setBusy(true);setError('');setSummary(null)
   try{const [s,m]=await Promise.all([getStockSummary(),listStockMovements()]);setSummary(s);setRows(m.rows);setMore(m.hasMore)}catch(e){setError(msg(e));setRows([]);setMore(false)}finally{setBusy(false)}
@@ -53,8 +54,11 @@ export function StockPanel({date}:{date:string}){
   e.preventDefault();if(!valid||busy||!summary)return
   const delta=direction==='plus'?n:-n
   if(!window.confirm('Confirmer un ajustement de '+(delta>0?'+':'')+delta+' sacs ? Le motif sera conservé.'))return
+  const payload=JSON.stringify([adjustDate,delta,reason.trim()])
+  if(lastPayload.current&&lastPayload.current!==payload){setError('Une tentative précédente a échoué. Vérifiez l’historique avant de modifier cette opération.');return}
+  lastPayload.current=payload
   setBusy(true);setError('')
-  try{await recordStockAdjustment({date:adjustDate,delta,reason,requestId:request.current});setAdjust(false);setQty('');setReason('');request.current=crypto.randomUUID();await reload()}catch(e){setError(msg(e))}finally{setBusy(false)}
+  try{await recordStockAdjustment({date:adjustDate,delta,reason,requestId:request.current});setAdjust(false);setQty('');setReason('');request.current=crypto.randomUUID();lastPayload.current='';await reload()}catch(e){setError(msg(e))}finally{setBusy(false)}
  }
  async function next(){
   if(busy)return;setBusy(true);setError('')
