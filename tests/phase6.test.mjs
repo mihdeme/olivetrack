@@ -6,9 +6,9 @@ const source=readFileSync('src/Reports.tsx','utf8')
 const data=readFileSync('src/report-data.ts','utf8')
 const css=readFileSync('src/report-print.css','utf8')
 const mobile=readFileSync('src/mobile-overflow.css','utf8')
-test('Four distinct printable report types are wired into Bilans',()=>{
+test('Five distinct printable report types are wired into Bilans',()=>{
  assert.match(app,/<Reports\/>/)
- for(const type of ['payroll','harvest','buyers','finance'])assert.match(source,new RegExp("kind:'"+type+"'"))
+ for(const type of ['payroll','harvest','buyers','finance','stock'])assert.match(source,new RegExp("kind:'"+type+"'"))
  assert.match(source,/readReportData\(\)/)
  assert.match(source,/window\.print\(\)/)
  assert.match(source,/generated/)
@@ -31,9 +31,9 @@ test('Paie pays and balances are separated into opening/period/closing amounts',
  assert.match(source,/signature:true/)
 })
 test('Reports never confuse sales with receipts, expenses or cash balances',()=>{
- assert.match(data,/sales:\s*e\.kind\.startsWith\('sale'\)/)
- assert.match(data,/received:\s*e\.kind\.startsWith\('receipt'\)/)
- assert.match(data,/wages:p\.amount_cents/)
+ assert.match(data,/sales:l\.bucket==='sale'/)
+ assert.match(data,/received:l\.bucket==='receipt'/)
+ assert.match(data,/wages:l\.bucket==='worker'/)
  assert.match(source,/Ce n’est ni le résultat comptable ni le solde des espèces/)
 })
 test('A4 layout has physically fixed pages, page numbers and no split table rows',()=>{
