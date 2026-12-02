@@ -7,6 +7,10 @@ import { money } from './phase3-data'
 import { getHarvestForDay, type GroupHarvest } from './phase3-data'
 import { WorkerStatusSheet } from './WorkerStatusSheet'
 
+import {StockPanel,ExtraProductionCard} from './StockPanel'
+import {getExtraProduction,type ExtraProduction} from './stock-data'
+import {Package} from 'lucide-react'
+
 type Tab='pointage'|'groupes'|'gains'
 type Filter='all'|'present'|'absent'|'unassigned'
 const localDate=()=>{
@@ -28,6 +32,7 @@ export function FieldDay(){
  const [attendance,setAttendance]=useState<Attendance[]>([])
  const [individual,setIndividual]=useState<IndividualCompensation[]>([])
  const [harvests,setHarvests]=useState<GroupHarvest[]>([])
+ const [extra,setExtra]=useState<ExtraProduction|null>(null)
  const [tab,setTab]=useState<Tab>('pointage')
  const [filter,setFilter]=useState<Filter>('all')
  const [search,setSearch]=useState('')
@@ -42,8 +47,8 @@ export function FieldDay(){
   setLoading(true)
   try{
    const [ws,wd]=await Promise.all([listWorkers(),getDay(date)])
-   const [gs,at,ic,ha]=wd?await Promise.all([listGroups(wd.id),listAttendance(wd.id),listIndividualCompensations(wd.id),getHarvestForDay(wd.id).then(x=>x.harvests)]):[[],[],[],[]]
-   setWorkers(ws);setDay(wd);setGroups(gs);setAttendance(at);setIndividual(ic);setHarvests(ha);setError('')
+   const [gs,at,ic,ha,ep]=wd?await Promise.all([listGroups(wd.id),listAttendance(wd.id),listIndividualCompensations(wd.id),getHarvestForDay(wd.id).then(x=>x.harvests),getExtraProduction(wd.id)]):[[],[],[],[],null]
+   setWorkers(ws);setDay(wd);setGroups(gs);setAttendance(at);setIndividual(ic);setHarvests(ha);setExtra(ep);setError('')
   }catch(e){setError(message(e))}finally{setLoading(false)}
  },[date])
  useEffect(()=>{void refresh()},[refresh])
@@ -104,10 +109,10 @@ export function FieldDay(){
      <label className="field-date-label"><CalendarDays size={17}/><input aria-label="Date de récolte" type="date" value={date} onChange={e=>e.target.value&&setDate(e.target.value)}/></label>
      <button className="field-icon on-dark" onClick={()=>setDate(d=>adjacentDate(d,1))} aria-label="Jour suivant"><ArrowRight size={20}/></button></div>
    <h2>{formatDate(date)}</h2>
-   <div className="field-hero-stats"><div><span>Présents</span><strong>{attendance.length}<small> / {activeWorkers.length}</small></strong></div><div><span>Sacs enregistrés</span><strong>{groupSacks+soloSacks}</strong></div><div><span>Gains de la journée</span><strong>{money(earningsTotal)}</strong></div></div>
+   <div className="field-hero-stats"><div><span>Présents</span><strong>{attendance.length}<small> / {activeWorkers.length}</small></strong></div><div><span>Sacs enregistrés</span><strong>{groupSacks+soloSacks+(extra?.sacks??0)}</strong></div><div><span>Gains de la journée</span><strong>{money(earningsTotal)}</strong></div></div>
   </section>
   <nav className="field-segments" aria-label="Opérations de la journée">
-   {([{id:'pointage',label:'Pointage',icon:CheckCheck},{id:'groupes',label:'Groupes',icon:Layers3},{id:'gains',label:'Gains',icon:CircleDollarSign}] as const).map(t=>{
+   {([{id:'pointage',label:'Pointage',icon:CheckCheck},{id:'groupes',label:'Groupes',icon:Layers3},{id:'gains',label:'Gains',icon:CircleDollarSign},{id:'stock',label:'Stock',icon:Package}] as const).map(t=>{
     const Icon=t.icon;return <button type="button" key={t.id} onClick={()=>{setTab(t.id);setSelected([]);setSelectMode(false)}} className={tab===t.id?'active':''}><Icon size={17}/>{t.label}</button>
    })}
   </nav>
@@ -146,18 +151,19 @@ export function FieldDay(){
     return <div key={a.id} className="field-assign"><span>{w?.full_name??'Ouvrier'}</span><button type="button" className="field-assignment-action" disabled={!w||busy} aria-label={'Modifier statut et groupe de '+(w?.full_name??'ouvrier')} onClick={()=>w&&setEditing(w)}><span>{groups.find(g=>g.id===a.group_id)?.name??(individual.some(p=>p.worker_id===a.worker_id)?'Individuel':'Sans groupe')}</span><Pencil size={15}/></button></div>
    })}</div>
    {attendance.length===0&&<div className="field-empty">Pointe d’abord la présence des ouvriers.</div>}
-  </section>:<section className="field-panel">
+  </section>:tab==='stock'?<StockPanel date={date}/>:<section className="field-panel">
    <div className="field-heading"><div><span className="field-kicker">PRODUCTION & RÉMUNÉRATIONS</span><h3>Comptabiliser les gains</h3></div></div>
+   <ExtraProductionCard key={date} date={date} extra={extra} groupSacks={groupSacks} soloSacks={soloSacks} onSaved={refresh}/>
    <div className="field-mode-summary"><div><Layers3 size={18}/><span>Collectif au sac</span><strong>{money(harvests.reduce((s,x)=>s+x.total_cents,0))}</strong></div><div><Sprout size={18}/><span>Individuel / journée</span><strong>{money(individual.reduce((s,x)=>s+x.amount_cents,0))}</strong></div></div>
    <h4 className="field-subheading">Travail seul ou à la journée</h4>
    <p className="field-help">Seuls les ouvriers présents sans groupe peuvent être rémunérés individuellement. Un mode par personne et par jour.</p>
    <div className="field-individual-list">{individualRows.map(({worker,pay})=><button type="button" key={worker.id} onClick={()=>day&&setEditing(worker)}><div><strong>{worker.full_name}</strong><small>{pay?(pay.mode==='daily'?'À la journée':pay.quantity+' sac(s) individuels'):'Mode non défini'}</small></div><span>{pay?money(pay.amount_cents):'Définir'} <ArrowRight size={16}/></span></button>)}</div>
    {individualRows.length===0&&<div className="field-empty">Aucun ouvrier présent sans groupe.</div>}
    <h4 className="field-subheading">Récolte collective au sac</h4>
-   <HarvestAccounting day={day} groups={groups} attendance={attendance} workers={workers} onChanged={refresh}/>
+   <HarvestAccounting day={day} groups={groups} attendance={attendance} workers={workers} extra={extra} onChanged={refresh}/>
    <p className="field-footnote"><Clock3 size={16}/> Les montants sont des gains acquis, pas des paiements réellement effectués.</p>
   </section>}
-  {editing&&day&&<WorkerStatusSheet key={editing.id+'-'+date} worker={editing} day={day} attendance={attendance.find(a=>a.worker_id===editing.id)} individual={individual.find(x=>x.worker_id===editing.id)} groups={groups} lockedGroupIds={harvests.map(h=>h.group_id)} onClose={()=>setEditing(null)} onSaved={refresh}/>}
+  {editing&&day&&<WorkerStatusSheet key={editing.id+'-'+date} worker={editing} day={day} attendance={attendance.find(a=>a.worker_id===editing.id)} individual={individual.find(x=>x.worker_id===editing.id)} groups={groups} extra={extra} lockedGroupIds={harvests.map(h=>h.group_id)} onClose={()=>setEditing(null)} onSaved={refresh}/>}
   <footer className="field-bottom-note">OliveTrack <span>·</span> Field Edition</footer>
  </div>
 }
