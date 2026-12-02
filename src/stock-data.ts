@@ -60,3 +60,25 @@ export async function activateStockControl():Promise<void>{
  const {error}=await db().rpc('activate_stock_control')
  if(error)throw Error(error.message)
 }
+
+export async function changeWorkerStatusWithStock(input:{
+ dayId:string;workerId:string;status:'absent'|'unassigned'|'group'|'daily'|'individual_sacks';
+ groupId:string|null;quantity:number|null;rateCents:number|null;
+ expectedExtra:number|null;extraSacks:number;extraNote:string
+}):Promise<void>{
+ checkSacks(input.extraSacks)
+ const {error}=await db().rpc('change_worker_status_with_stock',{
+ p_day_id:input.dayId,p_worker_id:input.workerId,p_status:input.status,p_group_id:input.groupId,
+ p_quantity:input.quantity,p_rate_cents:input.rateCents,p_expected_extra:input.expectedExtra,
+ p_extra_sacks:input.extraSacks,p_extra_note:input.extraNote.trim()})
+ if(error)throw Error(error.message)
+}
+export async function saveGroupHarvestWithStock(input:{
+ groupId:string;sacks:number;rateCents:number;expectedExtra:number|null;extraSacks:number;extraNote:string
+}):Promise<void>{
+ checkSacks(input.sacks);checkSacks(input.extraSacks)
+ const {error}=await db().rpc('save_group_harvest_with_stock',{
+ p_group_id:input.groupId,p_sacks:input.sacks,p_rate_cents:input.rateCents,
+ p_expected_extra:input.expectedExtra,p_extra_sacks:input.extraSacks,p_extra_note:input.extraNote.trim()})
+ if(error)throw Error(error.message)
+}
