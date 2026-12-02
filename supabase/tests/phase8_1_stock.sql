@@ -61,6 +61,25 @@ begin
  execute 'set constraints all deferred';
  select * into s from public.stock_summary;
  if s.remaining_sacks<>6 then raise exception 'Retry or wage edit changed physical stock: %',s;end if;
+ -- Atomic reclassification preserves 33 physical sacks when pay changes.
+ perform public.change_worker_status_with_stock(d,w2,'daily',null,1,12000,8,13,'Reclassement de 5 sacs');
+ execute 'set constraints all immediate';
+ execute 'set constraints all deferred';
+ select * into s from public.stock_summary;
+ if s.remaining_sacks<>6 or s.harvested_sacks<>33 then raise exception 'Reclassification changed stock';end if;
+ begin
+  perform public.save_group_harvest_with_stock(g,15,10000,8,18,'Stale extra');
+  raise exception 'Stale extra overwrite accepted';
+ exception when serialization_failure then null;end;
+ if (select sacks from public.group_harvests where group_id=g)<>20 then raise exception 'Stale correction not atomic';end if;
+ perform public.save_group_harvest_with_stock(g,15,10000,13,18,'Reclassement de 5 sacs');
+ execute 'set constraints all immediate';
+ execute 'set constraints all deferred';
+ select * into s from public.stock_summary;
+ if s.remaining_sacks<>6 or s.harvested_sacks<>33 then raise exception 'Group reclassification changed physical stock';end if;
+ perform public.save_group_harvest_with_stock(g,20,10000,18,13,'Rétablissement');
+ execute 'set constraints all immediate';
+ execute 'set constraints all deferred';
  perform public.reverse_campaign_entry(sale,'Annulation',gen_random_uuid());
  execute 'set constraints all immediate';
  execute 'set constraints all deferred';
