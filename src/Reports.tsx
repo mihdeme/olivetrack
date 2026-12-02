@@ -95,15 +95,16 @@ function createContent(data:ReportData,kind:ReportKind,start:string,end:string):
   footnote:'Dépenses totales : '+money(f.workerPaid)+' de paies nettes + '+money(f.otherExpenses)+' d’autres frais. Gains acquis : '+money(f.earned)+'. Résultat estimé sur ventes : '+money(f.estimatedResult)+' (stock invendu non valorisé). Le flux net = encaissements moins dépenses totales. Ce n’est ni le résultat comptable ni le solde des espèces/banque : les apports initiaux et transferts ne sont pas enregistrés.'
  }
 }
-function paginate(rows:ReportRow[]):ReportRow[][]{
+function paginate(rows:ReportRow[],compact=false):ReportRow[][]{
  const size=14
+ const limit=compact?9:size
  if(rows.length===0)return [[]]
  const result:ReportRow[][]=[]
- for(let i=0;i<rows.length;i+=size)result.push(rows.slice(i,i+size))
+ for(let i=0;i<rows.length;i+=limit)result.push(rows.slice(i,i+limit))
  return result
 }
 function Pages({content,start,end,generated}:{content:Content;start:string;end:string;generated:string}){
- const pages=paginate(content.rows)
+ const pages=paginate(content.rows,content.title==='Bilan financier de campagne')
  const colwidth=content.columns.reduce((n,c)=>n+c.ratio,0)
  return <div className="report-document">
   {pages.map((page,index)=><article className="report-page" key={index}>
@@ -176,7 +177,7 @@ export function Reports(){
    {error&&<p className="data-error" role="alert">{error}</p>}
   </div>
   {ready&&content&&<div className="reports-ready">
-   <div className="reports-ready-actions"><div><CheckCircle2 size={19}/><span><strong>Rapport prêt</strong><small>{content.rows.length} lignes · {paginate(content.rows).length} page(s) A4</small></span></div>
+   <div className="reports-ready-actions"><div><CheckCircle2 size={19}/><span><strong>Rapport prêt</strong><small>{content.rows.length} lignes · {paginate(content.rows,kind==='finance').length} page(s) A4</small></span></div>
     <button type="button" className="reports-print-btn" onClick={print}><FileDown size={17}/> Imprimer / Enregistrer PDF</button>
    </div>
    <p className="reports-ios-hint"><ShieldCheck size={15}/> Sur iPhone, touche « Imprimer / Enregistrer PDF », ouvre l’aperçu d’impression puis utilise Partager → Enregistrer dans Fichiers pour conserver le PDF.</p>
