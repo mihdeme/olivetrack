@@ -38,7 +38,7 @@ export function HomeEdition({onNavigate,onStock}:{onNavigate:(screen:'recolte'|'
    <section className="home-finance">
     <div className="home-section-title"><span className="field-kicker">TRÉSORERIE</span><small>Toutes écritures enregistrées</small></div>
     <div className="home-flow"><span>Flux financier net</span><strong>{money(f.cashFlow)}</strong><small>Encaissements moins dépenses payées</small></div>
-    <div className="home-fin-grid"><div><span>Ventes valorisées</span><strong>{money(f.sold)}</strong></div><div><span>Encaissements</span><strong>{money(f.received)}</strong></div><div><span>Dépenses payées</span><strong>{money(f.totalExpenses)}</strong></div><div><span>Solde acheteurs net</span><strong>{money(f.buyerBalance)}</strong></div></div>
+    <div className="home-fin-grid"><div><span>Ventes valorisées</span><strong>{money(f.sold)}</strong></div><div><span>Encaissements</span><strong>{money(f.received)}</strong></div><div><span>Dépenses payées</span><strong>{money(f.totalExpenses)}</strong></div><div><span>Reste à encaisser (net)</span><strong>{money(f.buyerBalance)}</strong></div></div>
     <div className="home-detail"><span>Paies et avances nettes</span><b>{money(f.workerPaid)}</b></div>
     <div className="home-detail"><span>Autres dépenses</span><b>{money(f.otherExpenses)}</b></div>
    </section>
