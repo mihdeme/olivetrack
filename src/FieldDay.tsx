@@ -42,16 +42,17 @@ export function FieldDay(){
  const [editing,setEditing]=useState<Worker|null>(null)
  const [busy,setBusy]=useState(false)
  const [loading,setLoading]=useState(true)
+ const [dayReady,setDayReady]=useState(false)
  const [error,setError]=useState('')
  const refreshVersion=useRef(0)
  const refresh=useCallback(async()=>{
   const version=++refreshVersion.current
-  setLoading(true)
+  setLoading(true);setDayReady(false)
   try{
    const [ws,wd]=await Promise.all([listWorkers(),getDay(date)])
    const [gs,at,ic,ha,ep]=wd?await Promise.all([listGroups(wd.id),listAttendance(wd.id),listIndividualCompensations(wd.id),getHarvestForDay(wd.id).then(x=>x.harvests),getExtraProduction(wd.id)]):[[],[],[],[],null]
    if(version!==refreshVersion.current)return
-   setWorkers(ws);setDay(wd);setGroups(gs);setAttendance(at);setIndividual(ic);setHarvests(ha);setExtra(ep);setError('')
+   setWorkers(ws);setDay(wd);setGroups(gs);setAttendance(at);setIndividual(ic);setHarvests(ha);setExtra(ep);setDayReady(true);setError('')
   }catch(e){if(version===refreshVersion.current){setDay(null);setAttendance([]);setGroups([]);setHarvests([]);setIndividual([]);setExtra(null);setError(message(e))}}finally{if(version===refreshVersion.current)setLoading(false)}
  },[date])
  useEffect(()=>{void refresh()},[refresh])
@@ -120,7 +121,7 @@ export function FieldDay(){
    })}
   </nav>
   {error&&<p className="data-error" role="alert">{error}</p>}
-  {loading?<div className="field-empty">Synchronisation des données…</div>:tab==='pointage'?<section className="field-panel">
+  {loading?<div className="field-empty">Synchronisation des données…</div>:!dayReady?<div className="field-empty"><button type="button" className="field-quiet-button" onClick={()=>void refresh()}>Réessayer la synchronisation</button></div>:tab==='pointage'?<section className="field-panel">
    <div className="field-heading"><div><span className="field-kicker">ÉQUIPE DU JOUR</span><h3>Pointage rapide</h3></div><button className="field-quiet-button" onClick={()=>{setSelectMode(v=>!v);setSelected([])}}>{selectMode?'Terminer':'Sélection multiple'}</button></div>
    <div className="field-search"><Search size={19}/><input type="search" placeholder="Rechercher parmi les ouvriers…" value={search} onChange={e=>setSearch(e.target.value)} aria-label="Rechercher un ouvrier"/><span>{visible.length}</span></div>
    <div className="field-filters">{([{id:'all',label:'Tous'},{id:'present',label:'Présents'},{id:'absent',label:'Absents'},{id:'unassigned',label:'Sans groupe'}] as const).map(f=><button key={f.id} onClick={()=>setFilter(f.id)} className={filter===f.id?'active':''}>{f.label}</button>)}</div>
@@ -166,7 +167,7 @@ export function FieldDay(){
    <HarvestAccounting day={day} groups={groups} attendance={attendance} workers={workers} extra={extra} onChanged={refresh}/>
    <p className="field-footnote"><Clock3 size={16}/> Les montants sont des gains acquis, pas des paiements réellement effectués.</p>
   </section>}
-  {!loading&&editing&&day&&<WorkerStatusSheet key={editing.id+'-'+date} worker={editing} day={day} attendance={attendance.find(a=>a.worker_id===editing.id)} individual={individual.find(x=>x.worker_id===editing.id)} groups={groups} extra={extra} lockedGroupIds={harvests.map(h=>h.group_id)} onClose={()=>setEditing(null)} onSaved={refresh}/>}
+  {!loading&&dayReady&&editing&&day&&<WorkerStatusSheet key={editing.id+'-'+date} worker={editing} day={day} attendance={attendance.find(a=>a.worker_id===editing.id)} individual={individual.find(x=>x.worker_id===editing.id)} groups={groups} extra={extra} lockedGroupIds={harvests.map(h=>h.group_id)} onClose={()=>setEditing(null)} onSaved={refresh}/>}
   <footer className="field-bottom-note">OliveTrack <span>·</span> Field Edition</footer>
  </div>
 }
