@@ -100,7 +100,13 @@ function paginate(rows:ReportRow[],compact=false):ReportRow[][]{
  const limit=compact?9:size
  if(rows.length===0)return [[]]
  const result:ReportRow[][]=[]
- for(let i=0;i<rows.length;i+=limit)result.push(rows.slice(i,i+limit))
+ let page:ReportRow[]=[],units=0
+ for(const row of rows){
+  const cost=Math.max(1,Math.ceil(Math.max(...row.cells.map(c=>c.length))/48))
+  if(page.length&&(units+cost>limit||page.length>=limit)){result.push(page);page=[];units=0}
+  page.push(row);units+=cost
+ }
+ if(page.length)result.push(page)
  return result
 }
 function Pages({content,start,end,generated}:{content:Content;start:string;end:string;generated:string}){
@@ -165,6 +171,14 @@ export function Reports(){
  function updateKind(k:ReportKind){setKind(k);setPrepared(null)}
  function print(){
   if(!ready)return
+  // Refuse to silently print clipped content, regardless of long names or browser font metrics.
+  const pages=Array.from(document.querySelectorAll<HTMLElement>('.report-page'))
+  const clipped=pages.some(page=>{
+   const footer=page.querySelector('.report-footer')?.getBoundingClientRect()
+   const body=page.querySelector('.report-notes')??page.querySelector('.report-table')
+   return !footer||!body||body.getBoundingClientRect().bottom>footer.top-4
+  })
+  if(!pages.length||clipped){setError('Une page dépasse la zone imprimable. Réduis la période ou signale ce rapport avant impression.');return}
   window.print()
  }
  return <section className="reports-module">
