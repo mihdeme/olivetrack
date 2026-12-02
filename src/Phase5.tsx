@@ -96,6 +96,7 @@ export function Phase5(){
  const [journalFilter,setJournalFilter]=useState<'all'|'sale'|'receipt'|'expense'|'worker'>('all')
  const requestKey=useRef(crypto.randomUUID())
  const pendingPayload=useRef<NewEntry|null>(null)
+ const [uncertain,setUncertain]=useState(false)
  const refresh=useCallback(async()=>{
   setLoaded(false);setLoadFailed(false)
   try{
@@ -141,8 +142,8 @@ export function Phase5(){
   if(busy||!loaded||loadFailed||(!saveReady&&!pendingPayload.current))return
   const label=section==='sale'?'bon de pesée':section==='receipt'?'encaissement réellement reçu':'dépense réellement payée'
   const value=section==='sale'?saleValue!:parsedAmount!
-  if(!window.confirm(`Confirmer ${label} pour ${money(value)} le ${date} ?\nCette écriture restera dans le journal et devra être contrepassée en cas d'erreur.`))return
-  const payload:NewEntry={
+  if(!pendingPayload.current&&!window.confirm(`Confirmer ${label} pour ${money(value)} le ${date} ?\nCette écriture restera dans le journal et devra être contrepassée en cas d'erreur.`))return
+  const payload:NewEntry=pendingPayload.current??{
    kind:section as NewEntry['kind'],date,
    buyerId:section==='expense'?null:buyerId,
    weightGrams:section==='sale'?parsedWeight:null,priceCents:section==='sale'?parsedPrice:null,
@@ -151,11 +152,11 @@ export function Phase5(){
    category:section==='expense'?category:null,method:section==='sale'?null:method,
    reference:reference.trim(),note:note.trim(),requestId:requestKey.current,
   }
-  if(pendingPayload.current&&JSON.stringify(pendingPayload.current)!==JSON.stringify(payload)){setError('Rétablis les valeurs de la tentative précédente avant de réessayer. Vérifie le journal si nécessaire.');return}
   pendingPayload.current=payload
+  setUncertain(true)
   setBusy(true);setError('');setNotice('')
   try{
-   await createEntry(payload);pendingPayload.current=null;clean();setStockRevision(x=>x+1);await refresh()
+   await createEntry(payload);pendingPayload.current=null;setUncertain(false);clean();setStockRevision(x=>x+1);await refresh()
    setNotice('Écriture enregistrée et soldes actualisés.')
   }catch(err){setError(errorText(err)+' — Vérifie le journal avant toute nouvelle saisie.');}finally{setBusy(false)}
  }
@@ -214,6 +215,7 @@ export function Phase5(){
     <small>Les avances et paies sont reprises automatiquement depuis Ouvriers. Ne les ressaisis pas ici.</small>
     <button type="button" className="field-quiet-button" onClick={()=>{switchTab('ledger');setJournalFilter('worker')}}>Voir les paiements ouvriers</button>
    </section>}
+   {uncertain&&<section className="p5-form"><strong>Écriture à confirmer</strong><p>La réponse du serveur est incertaine. Réessaie exactement la même écriture avec sa clé initiale, ou vérifie le journal avant de l’abandonner.</p><button type="button" className="field-quiet-button" disabled={busy} onClick={async()=>{if(!window.confirm('Abandonner cette tentative ? Elle a peut-être déjà été enregistrée. Vérifie le journal avant toute nouvelle saisie.'))return;pendingPayload.current=null;setUncertain(false);clean();await refresh();setSection('ledger')}}>Vérifier le journal et abandonner la tentative</button></section>}
    {section!=='ledger'&&<form className="p5-form" onSubmit={e=>void submit(e)}>
     <div className="p5-section-heading"><div><span className="field-kicker">{section==='sale'?'LIVRAISON D’OLIVES':section==='receipt'?'ARGENT REÇU':'CHARGES D’EXPLOITATION'}</span><h3>{section==='sale'?'Nouveau bon de pesée':section==='receipt'?'Nouvel encaissement':'Nouvelle dépense hors paie'}</h3></div></div>
     <label className="p5-field">Date de {section==='sale'?'livraison':section==='receipt'?'réception':'paiement'}<DateControl label="Date de l'opération" required value={date} onChange={setDate}/></label>
@@ -236,7 +238,7 @@ export function Phase5(){
     </>}
     <label className="p5-field">Référence du justificatif (facultative)<input maxLength={80} value={reference} onChange={e=>setReference(e.target.value)} placeholder="Numéro de bon / reçu"/></label>
     <label className="p5-field">Remarque (facultative)<textarea rows={2} maxLength={400} value={note} onChange={e=>setNote(e.target.value)}/></label>
-    <button type="submit" className="field-primary" disabled={(!saveReady&&!pendingPayload.current)||busy||!loaded||loadFailed}><Check size={18}/> {busy?'Enregistrement…':section==='sale'?'Enregistrer le bon':section==='receipt'?'Confirmer l’argent reçu':'Enregistrer la dépense'}</button>
+    <button type="submit" className="field-primary" formNoValidate={uncertain} disabled={(!saveReady&&!pendingPayload.current)||busy||!loaded||loadFailed}><Check size={18}/> {busy?'Enregistrement…':uncertain?'Réessayer la même écriture':section==='sale'?'Enregistrer le bon':section==='receipt'?'Confirmer l’argent reçu':'Enregistrer la dépense'}</button>
    </form>}
    {(section==='sale'||section==='receipt')&&buyerBalances.length>0&&<section className="p5-balances">
     <div className="p5-section-heading"><div><span className="field-kicker">SUIVI CLIENTS</span><h3>Soldes par acheteur</h3></div></div>
