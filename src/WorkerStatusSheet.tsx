@@ -33,7 +33,7 @@ export function WorkerStatusSheet({worker,day,attendance,individual,groups,locke
  const [rate,setRate]=useState(String((individual?.rate_cents??(initial==='individual_sacks'?10000:12000))/100))
  const [pending,setPending]=useState(false)
  const [error,setError]=useState('')
- const [preserve,setPreserve]=useState(true)
+ const [preserve,setPreserve]=useState(initial==='individual_sacks')
  const originalGroupLocked=Boolean(attendance?.group_id && lockedGroupIds.includes(attendance.group_id))
  const targetGroupLocked=Boolean(status==='group' && groupId && lockedGroupIds.includes(groupId))
  const changed = status!==initial ||
@@ -47,7 +47,7 @@ export function WorkerStatusSheet({worker,day,attendance,individual,groups,locke
  const sackDelta=(status==='individual_sacks'?(qty??0):0)-(individual?.mode==='individual_sacks'?individual.quantity:0)
  const nextExtra=(extra?.sacks??0)-sackDelta
  const reclassify=sackDelta!==0&&preserve&&extra!==undefined
- const impossible=reclassify&&nextExtra<0
+ const impossible=reclassify&&(nextExtra<0||nextExtra>100000)
  const invalid=Boolean((status==='group'&&!groupId) || (status==='individual_sacks' && (qty===null||qty<1)) || ((status==='daily'||status==='individual_sacks')&&rateCents===null))
  const otherGroup=attendance?.group_id!==groupId || status!=='group'
  const locked=Boolean((originalGroupLocked && otherGroup) || (targetGroupLocked && (!attendance?.group_id || attendance.group_id!==groupId)))
@@ -119,7 +119,7 @@ export function WorkerStatusSheet({worker,day,attendance,individual,groups,locke
     {initial==='group'&&<div className="field-status-note"><ArrowRightLeft size={17}/> La rémunération collective dépend des sacs du groupe et de tous ses membres. Le montant sera recalculé lors de sa saisie.</div>}
     {locked&&<div className="field-status-locked"><LockKeyhole size={18}/><span>Récolte collective déjà enregistrée : corrige d’abord les sacs de ce groupe dans l’onglet Gains pour libérer la modification.</span></div>}
     {individual&&<p className="field-status-note">Gain actuel : {money(individual.amount_cents)}. Le changement remplace ce gain, sans toucher aux versements déjà enregistrés.</p>}
-    {sackDelta!==0&&extra!==undefined&&<div className="stock-reclass"><label><input type="checkbox" checked={preserve} onChange={e=>setPreserve(e.target.checked)} disabled={pending}/> Conserver la production physique du jour</label><span>{preserve?impossible?'Pas assez de sacs supplémentaires pour ce reclassement. Décochez uniquement si ce sont de nouveaux sacs.':`Production supplémentaire : ${extra?.sacks??0} → ${nextExtra} sacs.`:`La production physique changera de ${sackDelta>0?'+':''}${sackDelta} sacs.`}</span></div>}
+    {sackDelta!==0&&extra!==undefined&&<div className="stock-reclass"><label><input type="checkbox" checked={preserve} onChange={e=>setPreserve(e.target.checked)} disabled={pending}/> Conserver la production physique du jour</label><span>{preserve?impossible?'Pas assez de sacs supplémentaires pour ce reclassement. Décochez uniquement si la production physique doit réellement changer.':`Production supplémentaire : ${extra?.sacks??0} → ${nextExtra} sacs.`:`La production physique changera de ${sackDelta>0?'+':''}${sackDelta} sacs.`}</span></div>}
     {error&&<p className="data-error" role="alert">{error}</p>}
     <button type="submit" className="field-primary" disabled={!changed||invalid||locked||pending||impossible}><Check size={18}/> {pending?'Enregistrement…':'Confirmer le changement'}</button>
    </form>
