@@ -70,3 +70,13 @@
 .p5-checkbox{display:flex!important;flex-direction:row!important;align-items:center;gap:9px}
 .p5-checkbox input{width:18px;height:18px;accent-color:#376546}
 @media(max-width:380px){.p5-buyers,.p5-form,.p5-balances,.p5-journal{padding:13px}.p5-hero{padding:16px}.p5-hero-row strong{font-size:17px}.p5-two{gap:7px}.p5-metrics strong{font-size:14px}}
+
+/* Phase 8.3: consolidated outflows and compact unified journal */
+.finance-breakdown .stock-line{padding:7px 0;min-width:0}
+.finance-breakdown .stock-total{padding:12px}
+.finance-breakdown>small,.p5-entry-right>small{font-size:11px;line-height:1.4;color:#657a69}
+.finance-breakdown .stock-line strong{flex-shrink:0;text-align:right;font-variant-numeric:tabular-nums}
+.p5-entry-right>small{max-width:105px;text-align:right;white-space:normal}
+.p5-entry-right{min-width:0;max-width:45%}
+.p5-filter{max-width:100%;overflow-x:auto}
+.p5-filter button{flex-shrink:0;min-height:36px}
