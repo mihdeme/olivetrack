@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { ArrowLeft, ArrowRight, CalendarDays, Check, CheckCheck, CircleDollarSign, Clock3, Layers3, Pencil, Plus, Search, Sprout, UsersRound } from 'lucide-react'
 import { listWorkers, getDay, ensureDay, listGroups, listAttendance, createGroup, type Worker, type WorkDay, type HarvestGroup, type Attendance } from './phase2-data'
 import { bulkAttendance, listIndividualCompensations, type IndividualCompensation } from './phase45-data'
@@ -11,7 +11,7 @@ import {StockPanel,ExtraProductionCard} from './StockPanel'
 import {getExtraProduction,type ExtraProduction} from './stock-data'
 import {Package} from 'lucide-react'
 
-type Tab='pointage'|'groupes'|'gains'
+type Tab='pointage'|'groupes'|'gains'|'stock'
 type Filter='all'|'present'|'absent'|'unassigned'
 const localDate=()=>{
  const d=new Date()
@@ -43,16 +43,19 @@ export function FieldDay(){
  const [busy,setBusy]=useState(false)
  const [loading,setLoading]=useState(true)
  const [error,setError]=useState('')
+ const refreshVersion=useRef(0)
  const refresh=useCallback(async()=>{
+  const version=++refreshVersion.current
   setLoading(true)
   try{
    const [ws,wd]=await Promise.all([listWorkers(),getDay(date)])
    const [gs,at,ic,ha,ep]=wd?await Promise.all([listGroups(wd.id),listAttendance(wd.id),listIndividualCompensations(wd.id),getHarvestForDay(wd.id).then(x=>x.harvests),getExtraProduction(wd.id)]):[[],[],[],[],null]
+   if(version!==refreshVersion.current)return
    setWorkers(ws);setDay(wd);setGroups(gs);setAttendance(at);setIndividual(ic);setHarvests(ha);setExtra(ep);setError('')
-  }catch(e){setError(message(e))}finally{setLoading(false)}
+  }catch(e){if(version===refreshVersion.current){setDay(null);setAttendance([]);setGroups([]);setHarvests([]);setIndividual([]);setExtra(null);setError(message(e))}}finally{if(version===refreshVersion.current)setLoading(false)}
  },[date])
  useEffect(()=>{void refresh()},[refresh])
- useEffect(()=>{setSelected([]);setSelectMode(false);setSearch('');setFilter('all')},[date])
+ useEffect(()=>{setSelected([]);setSelectMode(false);setSearch('');setFilter('all');setEditing(null)},[date])
  async function perform(task:()=>Promise<void>){
   setBusy(true);setError('')
   try{await task();await refresh();setSelected([])}
@@ -105,9 +108,9 @@ export function FieldDay(){
  return <div className="field-day">
   <section className="field-hero">
    <div className="field-hero-top"><span className="field-kicker">CARNET DE CAMPAGNE / JOURNÉE</span><span className="field-status"><span/> En direct</span></div>
-   <div className="field-date-row"><button className="field-icon on-dark" onClick={()=>setDate(d=>adjacentDate(d,-1))} aria-label="Jour précédent"><ArrowLeft size={20}/></button>
-     <label className="field-date-label"><CalendarDays size={17}/><input aria-label="Date de récolte" type="date" value={date} onChange={e=>e.target.value&&setDate(e.target.value)}/></label>
-     <button className="field-icon on-dark" onClick={()=>setDate(d=>adjacentDate(d,1))} aria-label="Jour suivant"><ArrowRight size={20}/></button></div>
+   <div className="field-date-row"><button className="field-icon on-dark" disabled={busy||loading||Boolean(editing)} onClick={()=>setDate(d=>adjacentDate(d,-1))} aria-label="Jour précédent"><ArrowLeft size={20}/></button>
+     <label className="field-date-label"><CalendarDays size={17}/><input aria-label="Date de récolte" type="date" disabled={busy||loading||Boolean(editing)} value={date} onChange={e=>e.target.value&&setDate(e.target.value)}/></label>
+     <button className="field-icon on-dark" disabled={busy||loading||Boolean(editing)} onClick={()=>setDate(d=>adjacentDate(d,1))} aria-label="Jour suivant"><ArrowRight size={20}/></button></div>
    <h2>{formatDate(date)}</h2>
    <div className="field-hero-stats"><div><span>Présents</span><strong>{attendance.length}<small> / {activeWorkers.length}</small></strong></div><div><span>Sacs enregistrés</span><strong>{groupSacks+soloSacks+(extra?.sacks??0)}</strong></div><div><span>Gains de la journée</span><strong>{money(earningsTotal)}</strong></div></div>
   </section>
@@ -163,7 +166,7 @@ export function FieldDay(){
    <HarvestAccounting day={day} groups={groups} attendance={attendance} workers={workers} extra={extra} onChanged={refresh}/>
    <p className="field-footnote"><Clock3 size={16}/> Les montants sont des gains acquis, pas des paiements réellement effectués.</p>
   </section>}
-  {editing&&day&&<WorkerStatusSheet key={editing.id+'-'+date} worker={editing} day={day} attendance={attendance.find(a=>a.worker_id===editing.id)} individual={individual.find(x=>x.worker_id===editing.id)} groups={groups} extra={extra} lockedGroupIds={harvests.map(h=>h.group_id)} onClose={()=>setEditing(null)} onSaved={refresh}/>}
+  {!loading&&editing&&day&&<WorkerStatusSheet key={editing.id+'-'+date} worker={editing} day={day} attendance={attendance.find(a=>a.worker_id===editing.id)} individual={individual.find(x=>x.worker_id===editing.id)} groups={groups} extra={extra} lockedGroupIds={harvests.map(h=>h.group_id)} onClose={()=>setEditing(null)} onSaved={refresh}/>}
   <footer className="field-bottom-note">OliveTrack <span>·</span> Field Edition</footer>
  </div>
 }
