@@ -95,6 +95,7 @@ export function Phase5(){
  const [search,setSearch]=useState('')
  const [journalFilter,setJournalFilter]=useState<'all'|'sale'|'receipt'|'expense'|'worker'>('all')
  const requestKey=useRef(crypto.randomUUID())
+ const pendingPayload=useRef<NewEntry|null>(null)
  const refresh=useCallback(async()=>{
   setLoaded(false);setLoadFailed(false)
   try{
@@ -134,10 +135,10 @@ export function Phase5(){
  const saveReady=section==='sale'?Boolean(buyerId && parsedWeight && parsedPrice && saleValue && saleValue<=1000000000000 && validSacks && stockFits):
   section==='receipt'?Boolean(buyerId&&parsedAmount):section==='expense'?Boolean(parsedAmount):false
  const clean=()=>{setWeight('');setPrice('');setSacks('');setAmount('');setReference('');setNote('');setHarvestDate('');requestKey.current=crypto.randomUUID()}
- function switchTab(next:Section){if(busy)return;setSection(next);setError('');setNotice('');clean()}
+ function switchTab(next:Section){if(busy)return;if(pendingPayload.current){setError('Une écriture reste à confirmer. Réessaie avec les mêmes données avant de changer de rubrique.');return;}setSection(next);setError('');setNotice('');clean()}
  async function submit(e:FormEvent){
   e.preventDefault()
-  if(!saveReady||busy||!loaded||loadFailed)return
+  if(busy||!loaded||loadFailed||(!saveReady&&!pendingPayload.current))return
   const label=section==='sale'?'bon de pesée':section==='receipt'?'encaissement réellement reçu':'dépense réellement payée'
   const value=section==='sale'?saleValue!:parsedAmount!
   if(!window.confirm(`Confirmer ${label} pour ${money(value)} le ${date} ?\nCette écriture restera dans le journal et devra être contrepassée en cas d'erreur.`))return
@@ -150,11 +151,13 @@ export function Phase5(){
    category:section==='expense'?category:null,method:section==='sale'?null:method,
    reference:reference.trim(),note:note.trim(),requestId:requestKey.current,
   }
+  if(pendingPayload.current&&JSON.stringify(pendingPayload.current)!==JSON.stringify(payload)){setError('Rétablis les valeurs de la tentative précédente avant de réessayer. Vérifie le journal si nécessaire.');return}
+  pendingPayload.current=payload
   setBusy(true);setError('');setNotice('')
   try{
-   await createEntry(payload);clean();setStockRevision(x=>x+1);await refresh()
+   await createEntry(payload);pendingPayload.current=null;clean();setStockRevision(x=>x+1);await refresh()
    setNotice('Écriture enregistrée et soldes actualisés.')
-  }catch(err){setError(errorText(err))}finally{setBusy(false)}
+  }catch(err){setError(errorText(err)+' — Vérifie le journal avant toute nouvelle saisie.');}finally{setBusy(false)}
  }
  async function undo(entry:Entry){
   const why=window.prompt('Motif de correction (obligatoire)', 'Erreur de saisie')?.trim()
@@ -233,7 +236,7 @@ export function Phase5(){
     </>}
     <label className="p5-field">Référence du justificatif (facultative)<input maxLength={80} value={reference} onChange={e=>setReference(e.target.value)} placeholder="Numéro de bon / reçu"/></label>
     <label className="p5-field">Remarque (facultative)<textarea rows={2} maxLength={400} value={note} onChange={e=>setNote(e.target.value)}/></label>
-    <button type="submit" className="field-primary" disabled={!saveReady||busy||!loaded||loadFailed}><Check size={18}/> {busy?'Enregistrement…':section==='sale'?'Enregistrer le bon':section==='receipt'?'Confirmer l’argent reçu':'Enregistrer la dépense'}</button>
+    <button type="submit" className="field-primary" disabled={(!saveReady&&!pendingPayload.current)||busy||!loaded||loadFailed}><Check size={18}/> {busy?'Enregistrement…':section==='sale'?'Enregistrer le bon':section==='receipt'?'Confirmer l’argent reçu':'Enregistrer la dépense'}</button>
    </form>}
    {(section==='sale'||section==='receipt')&&buyerBalances.length>0&&<section className="p5-balances">
     <div className="p5-section-heading"><div><span className="field-kicker">SUIVI CLIENTS</span><h3>Soldes par acheteur</h3></div></div>
