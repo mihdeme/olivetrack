@@ -188,4 +188,47 @@ create view public.stock_summary with (security_invoker=true) as
  group by c.owner_id,c.enabled,c.activated_at;
 revoke all on public.stock_summary from public,anon,authenticated;
 grant select on public.stock_summary to authenticated;
+-- Atomic reclassification: a pay-mode or group-quantity correction can be
+-- accompanied by a new extra production count without intermediate negative stock.
+-- Compare the existing extra count to avoid overwriting another session's edit.
+create function olivetrack_private.check_extra_version(p_day_id uuid,p_expected integer) returns void
+language plpgsql security invoker set search_path='' as $
+declare v_current integer;
+begin
+ select sacks into v_current from public.daily_extra_production where work_day_id=p_day_id;
+ if v_current is distinct from p_expected then
+  raise exception 'La production supplémentaire a changé. Actualisez la journée.' using errcode='40001';
+ end if;
+end $;
+revoke all on function olivetrack_private.check_extra_version(uuid,integer) from public,anon,authenticated;
+
+create function public.change_worker_status_with_stock(
+ p_day_id uuid,p_worker_id uuid,p_status text,p_group_id uuid,p_quantity integer,p_rate_cents integer,
+ p_expected_extra integer,p_extra_sacks integer,p_extra_note text
+) returns void language plpgsql security definer set search_path='' as $
+begin
+ if (select auth.uid()) is distinct from '06070673-2b2b-4d95-bb32-c626404f0601'::uuid then raise exception 'Non autorisé' using errcode='42501'; end if;
+ -- Existing status RPC obtains the worker lock, then the stock trigger locks the singleton.
+ perform public.change_worker_day_status(p_day_id,p_worker_id,p_status,p_group_id,p_quantity,p_rate_cents);
+ perform olivetrack_private.check_extra_version(p_day_id,p_expected_extra);
+ perform public.save_daily_extra_production(p_day_id,p_extra_sacks,p_extra_note);
+end $;
+revoke all on function public.change_worker_status_with_stock(uuid,uuid,text,uuid,integer,integer,integer,integer,text) from public,anon,authenticated;
+grant execute on function public.change_worker_status_with_stock(uuid,uuid,text,uuid,integer,integer,integer,integer,text) to authenticated;
+
+create function public.save_group_harvest_with_stock(
+ p_group_id uuid,p_sacks integer,p_rate_cents integer,
+ p_expected_extra integer,p_extra_sacks integer,p_extra_note text
+) returns void language plpgsql security definer set search_path='' as $
+declare v_day uuid;
+begin
+ if (select auth.uid()) is distinct from '06070673-2b2b-4d95-bb32-c626404f0601'::uuid then raise exception 'Non autorisé' using errcode='42501'; end if;
+ perform public.save_group_harvest(p_group_id,p_sacks,p_rate_cents);
+ select work_day_id into v_day from public.harvest_groups where id=p_group_id and owner_id=(select auth.uid());
+ perform olivetrack_private.check_extra_version(v_day,p_expected_extra);
+ perform public.save_daily_extra_production(v_day,p_extra_sacks,p_extra_note);
+end $;
+revoke all on function public.save_group_harvest_with_stock(uuid,integer,integer,integer,integer,text) from public,anon,authenticated;
+grant execute on function public.save_group_harvest_with_stock(uuid,integer,integer,integer,integer,text) to authenticated;
+
 commit;
