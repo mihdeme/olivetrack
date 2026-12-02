@@ -4,19 +4,23 @@ import type { Attendance, HarvestGroup, WorkDay, Worker } from './phase2-data'
 import { listAllIndividualCompensations } from './phase45-data'
 import { getAllEarnings, getHarvestForDay, money, parseRateCents, parseSacks, saveHarvest, type GroupHarvest, type WorkerEarning } from './phase3-data'
 
+import {saveGroupHarvestWithStock,type ExtraProduction} from './stock-data'
+
 function errorText(error: unknown): string {
   return error instanceof Error ? error.message : 'Opération impossible.'
 }
 
-function GroupRecord({ group, members, harvest, earnings, onSaved } : {
+function GroupRecord({ group, members, harvest, earnings, extra, onSaved } : {
   group: HarvestGroup
   members: Worker[]
   harvest?: GroupHarvest
   earnings: WorkerEarning[]
+  extra?: ExtraProduction|null
   onSaved: () => Promise<void>
 }) {
   const [sacks, setSacks] = useState(String(harvest?.sacks ?? 0))
   const [rate, setRate] = useState(harvest ? String(harvest.rate_cents / 100) : '100')
+  const [preserve,setPreserve]=useState(false)
   const [pending, setPending] = useState(false)
   const [error, setError] = useState('')
   useEffect(() => {
@@ -25,15 +29,20 @@ function GroupRecord({ group, members, harvest, earnings, onSaved } : {
   }, [harvest?.sacks, harvest?.rate_cents])
   const parsedSacks = parseSacks(sacks)
   const parsedRate = parseRateCents(rate)
+  const delta=(parsedSacks??0)-(harvest?.sacks??0)
+  const nextExtra=(extra?.sacks??0)-delta
+  const reclassify=extra!==undefined&&delta!==0&&preserve
+  const impossible=reclassify&&(nextExtra<0||nextExtra>100000)
   const changed = parsedSacks !== (harvest?.sacks ?? 0) || (harvest && parsedRate !== harvest.rate_cents)
   async function submit(event: FormEvent) {
     event.preventDefault()
+    if(pending||impossible)return
     if (parsedSacks === null || parsedRate === null) { setError('Indique un nombre entier de sacs et un tarif positif avec deux décimales maximum.'); return }
     if (parsedSacks > 0 && members.length === 0) { setError('Affecte au moins un ouvrier à ce groupe avant de saisir les sacs.'); return }
     if (harvest && parsedSacks === 0 && !window.confirm('Remettre les sacs à zéro ? Cela supprimera les rémunérations calculées pour ce groupe et déverrouillera sa composition.')) return
     if (harvest && parsedSacks > 0 && (parsedSacks !== harvest.sacks || parsedRate !== harvest.rate_cents) && !window.confirm('Modifier les sacs ou le tarif recalculera toutes les rémunérations de ce groupe. Confirmer ?')) return
     setPending(true); setError('')
-    try { await saveHarvest(group.id, parsedSacks, parsedRate); await onSaved() }
+    try { if(reclassify)await saveGroupHarvestWithStock({groupId:group.id,sacks:parsedSacks,rateCents:parsedRate,expectedExtra:extra?.sacks??null,extraSacks:nextExtra,extraNote:extra?.note??''});else await saveHarvest(group.id, parsedSacks, parsedRate);setPreserve(false); await onSaved() }
     catch(e) { setError(errorText(e)) }
     finally { setPending(false) }
   }
@@ -45,7 +54,8 @@ function GroupRecord({ group, members, harvest, earnings, onSaved } : {
     <form className="harvest-form" onSubmit={submit}>
       <label>Sacs récoltés<input type="number" inputMode="numeric" min={0} max={100000} step={1} required value={sacks} onChange={e => setSacks(e.target.value)}/></label>
       <label>Tarif / sac (DH)<input inputMode="decimal" type="text" required value={rate} onChange={e => setRate(e.target.value)} placeholder="100"/></label>
-      <button className="small-action" disabled={pending || !changed || parsedSacks===null || parsedRate===null || (parsedSacks>0 && members.length===0)} type="submit"><Save size={16}/>{harvest ? 'Mettre à jour' : 'Enregistrer'}</button>
+      {extra!==undefined&&delta!==0&&<div className="stock-reclass" style={{gridColumn:'1/-1'}}><label><input type="checkbox" checked={preserve} onChange={e=>setPreserve(e.target.checked)} disabled={pending}/> Conserver les sacs physiques (reclassement)</label><span>{preserve?impossible?'Quantité supplémentaire insuffisante ou invalide.':`Sacs supplémentaires : ${extra?.sacks??0} → ${nextExtra}`:`Variation de production : ${delta>0?'+':''}${delta} sacs`}</span></div>}
+      <button className="small-action" disabled={pending || impossible || !changed || parsedSacks===null || parsedRate===null || (parsedSacks>0 && members.length===0)} type="submit"><Save size={16}/>{harvest ? 'Mettre à jour' : 'Enregistrer'}</button>
     </form>
     {error && <p role="alert" className="data-error">{error}</p>}
     {harvest && <div className="harvest-result">
@@ -56,16 +66,17 @@ function GroupRecord({ group, members, harvest, earnings, onSaved } : {
           return <div className="harvest-worker-row" key={row.worker_id}><span>{worker?.full_name ?? 'Ouvrier enregistré'}</span><strong>{money(row.amount_cents)}</strong></div>
         })}
       </div>
-      <div className="locked-note"><LockKeyhole size={15}/> Pour changer les membres, mets d'abord les sacs de ce groupe à zéro, puis enregistre à nouveau.</div>
+      <div className="locked-note"><LockKeyhole size={15}/> Pour changer les membres, mets les sacs à zéro en conservant la production physique par reclassement, puis réaffecte les sacs au groupe.</div>
     </div>}
   </div>
 }
 
-export function HarvestAccounting({ day, groups, attendance, workers, onChanged }: {
+export function HarvestAccounting({ day, groups, attendance, workers, extra, onChanged }: {
   day: WorkDay | null
   groups: HarvestGroup[]
   attendance: Attendance[]
   workers: Worker[]
+  extra?: ExtraProduction|null
   onChanged: () => Promise<void>
 }) {
   const [harvests, setHarvests] = useState<GroupHarvest[]>([])
@@ -93,7 +104,7 @@ export function HarvestAccounting({ day, groups, attendance, workers, onChanged 
       <div className="harvest-cards">{groups.map(group => {
         const harvest = harvests.find(h=>h.group_id===group.id)
         const members = attendance.filter(a=>a.group_id===group.id).map(a=>workers.find(w=>w.id===a.worker_id)).filter((w):w is Worker=>Boolean(w))
-        return <GroupRecord key={group.id} group={group} members={members} harvest={harvest} earnings={earnings.filter(e=>e.harvest_id===harvest?.id)} onSaved={afterSaved}/>
+        return <GroupRecord key={group.id} group={group} members={members} harvest={harvest} earnings={earnings.filter(e=>e.harvest_id===harvest?.id)} extra={extra} onSaved={afterSaved}/>
       })}</div>}
   </section>
 }
