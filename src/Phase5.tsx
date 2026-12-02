@@ -5,6 +5,8 @@ import { readPayroll } from './phase4-data'
 import { money } from './phase3-data'
 import { parseFixed } from './phase5-data'
 import './phase5.css'
+import {getStockSummary,getStockAtDate,type StockSummary} from './stock-data'
+import './stock.css'
 type Section='sale'|'receipt'|'expense'|'ledger'
 const sections:{id:Section;label:string}[]=[{id:'sale',label:'Pesées & ventes'},{id:'receipt',label:'Encaissements'},{id:'expense',label:'Dépenses'},{id:'ledger',label:'Journal'}]
 const categories=Object.entries(categoryLabels) as [ExpenseCategory,string][]
@@ -63,6 +65,10 @@ export function Phase5(){
  const [section,setSection]=useState<Section>('sale')
  const [buyers,setBuyers]=useState<Buyer[]>([])
  const [entries,setEntries]=useState<Entry[]>([])
+ const [stock,setStock]=useState<StockSummary|null>(null)
+ const [stockAt,setStockAt]=useState<{date:string;balance:number}|null>(null)
+ const [stockError,setStockError]=useState('')
+ const [stockRevision,setStockRevision]=useState(0)
  const [wagesPaid,setWagesPaid]=useState(0)
  const [loaded,setLoaded]=useState(false)
  const [busy,setBusy]=useState(false)
@@ -91,6 +97,11 @@ export function Phase5(){
   }catch(err){setError(errorText(err))}finally{setLoaded(true)}
  },[])
  useEffect(()=>{void refresh()},[refresh])
+ useEffect(()=>{
+  let active=true;setStock(null);setStockAt(null);setStockError('')
+  if(section==='sale'&&date)void Promise.all([getStockSummary(),getStockAtDate(date)]).then(([s,balance])=>{if(active){setStock(s);setStockAt({date,balance})}}).catch(e=>{if(active)setStockError(errorText(e))})
+  return()=>{active=false}
+ },[section,date,stockRevision])
  const summary=useMemo(()=>totals(entries),[entries])
  const buyerBalances=useMemo(()=>buyers.map(b=>{
   const data=totals(entries.filter(e=>e.buyer_id===b.id))
@@ -102,9 +113,11 @@ export function Phase5(){
  const parsedPrice=parseFixed(price,100,10000000)
  const parsedAmount=parseDh(amount)
  const sackNumber=sacks.trim()===''?null:Number(sacks)
- const validSacks=sackNumber===null||(Number.isSafeInteger(sackNumber)&&sackNumber>=1&&sackNumber<=100000)
+ const validSacks=sackNumber!==null&&Number.isSafeInteger(sackNumber)&&sackNumber>=1&&sackNumber<=100000
+ const stockReady=Boolean(stock?.enabled&&stock.unknown_deliveries===0&&stockAt?.date===date)
+ const stockFits=stockReady&&sackNumber!==null&&stockAt!==null&&sackNumber<=stockAt.balance
  const saleValue=parsedWeight!==null&&parsedPrice!==null?expectedSale(parsedWeight,parsedPrice):null
- const saveReady=section==='sale'?Boolean(buyerId && parsedWeight && parsedPrice && saleValue && saleValue<=1000000000000 && validSacks):
+ const saveReady=section==='sale'?Boolean(buyerId && parsedWeight && parsedPrice && saleValue && saleValue<=1000000000000 && validSacks && stockFits):
   section==='receipt'?Boolean(buyerId&&parsedAmount):section==='expense'?Boolean(parsedAmount):false
  const clean=()=>{setWeight('');setPrice('');setSacks('');setAmount('');setReference('');setNote('');setHarvestDate('');requestKey.current=crypto.randomUUID()}
  function switchTab(next:Section){setSection(next);setError('');setNotice('');clean()}
@@ -125,7 +138,7 @@ export function Phase5(){
   }
   setBusy(true);setError('');setNotice('')
   try{
-   await createEntry(payload);clean();await refresh()
+   await createEntry(payload);clean();setStockRevision(x=>x+1);await refresh()
    setNotice('Écriture enregistrée et soldes actualisés.')
   }catch(err){setError(errorText(err))}finally{setBusy(false)}
  }
@@ -135,7 +148,7 @@ export function Phase5(){
   if(!window.confirm(`Contrepasser ${kindLabels[entry.kind]} de ${money(entry.amount_cents)} ?\nL’écriture initiale restera dans le journal.`))return
   setBusy(true);setError('');setNotice('')
   try{
-   await reverseEntry(entry.id,why,crypto.randomUUID());await refresh()
+   await reverseEntry(entry.id,why,crypto.randomUUID());setStockRevision(x=>x+1);await refresh()
    setNotice('Contrepassation enregistrée. L’historique initial reste visible.')
   }catch(err){setError(errorText(err))}finally{setBusy(false)}
  }
@@ -183,9 +196,10 @@ export function Phase5(){
       <label className="p5-field">Prix par kg (DH) *<input required inputMode="decimal" placeholder="Ex. 8,50" value={price} onChange={e=>setPrice(e.target.value)}/></label>
      </div>
      <div className="p5-two">
-      <label className="p5-field">Sacs livrés (facultatif)<input type="number" min="1" max="100000" inputMode="numeric" value={sacks} onChange={e=>setSacks(e.target.value)} placeholder="Ex. 6"/></label>
+      <label className="p5-field">Sacs livrés *<input required type="number" min="1" max="100000" inputMode="numeric" value={sacks} onChange={e=>setSacks(e.target.value)} placeholder="Ex. 6"/></label>
       <label className="p5-field">Date de récolte (facultative)<DateControl label="Date de récolte facultative" value={harvestDate} onChange={setHarvestDate}/></label>
      </div>
+     <div className="stock-delivery" aria-live="polite"><strong>Stock à la date de livraison</strong><p>{stockError?'Stock indisponible : '+stockError:!stock?'Vérification…':!stock.enabled?'Contrôle non activé. Livraison bloquée jusqu’au rapprochement initial.':stock.unknown_deliveries>0?'Des livraisons historiques restent à régulariser.':stockAt?.date!==date?'Vérification…':stockAt.balance+' sacs disponibles'}</p>{stockReady&&validSacks&&stockAt&&<p>{stockFits?'Solde prévu à cette date : '+(stockAt.balance-sackNumber!)+' sacs':'Quantité supérieure au stock disponible.'}</p>}<small>Le serveur vérifie également toutes les dates suivantes.</small> <button type="button" className="field-quiet-button" disabled={busy} onClick={()=>setStockRevision(x=>x+1)}>Actualiser</button></div>
      <div className="p5-calculation"><span>Valeur du bon</span><strong>{saleValue?money(saleValue):'—'}</strong><small>Arrondi au centime, à partir du poids net et du prix.</small></div>
     </>}
     {section==='expense'&&<label className="p5-field">Catégorie de dépense<select value={category} onChange={e=>setCategory(e.target.value as ExpenseCategory)}>{categories.map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>}
