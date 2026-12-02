@@ -26,18 +26,19 @@ export function WorkerPayroll({ workers }: { workers:Worker[] }) {
   const [note,setNote] = useState('')
   const [busy,setBusy] = useState(false)
   const [loading,setLoading] = useState(true)
+  const [loadFailed,setLoadFailed]=useState(false)
   const [error,setError] = useState('')
   const [success,setSuccess] = useState('')
   // A stable idempotency key is reused on retries until the form changes or succeeds.
   const requestId = useRef(crypto.randomUUID())
   const refresh = useCallback(async () => {
-    setLoading(true)
+    setLoading(true);setLoadFailed(false)
     try {
       const rows = await readPayroll()
       setPayments(rows.payments)
       setEarnings(rows.earnings)
       setError('')
-    } catch(e) { setError(errorText(e)) }
+    } catch(e) { setError(errorText(e));setLoadFailed(true) }
     finally { setLoading(false) }
   },[])
   useEffect(()=>{void refresh()},[refresh])
@@ -59,7 +60,7 @@ export function WorkerPayroll({ workers }: { workers:Worker[] }) {
   function clearRequest() { requestId.current = crypto.randomUUID(); setError('');setSuccess('') }
   async function submit(e:FormEvent) {
     e.preventDefault()
-    if(!selectedWorker || !inputCents || busy) return
+    if(!selectedWorker || !inputCents || busy || loading || loadFailed) return
     if(kind!=='advance' && inputCents>stats.due) { setError('Ce paiement dépasse le solde disponible. Choisis Avance si tu verses plus que le montant gagné restant.');return }
     const label = paymentLabels[kind]
     if(!window.confirm(`Confirmer le versement RÉEL de ${money(inputCents)} à ${selectedWorker.full_name} le ${date} (${label}) ? Ne valide que si l'argent a réellement été donné.`))return
@@ -69,12 +70,12 @@ export function WorkerPayroll({ workers }: { workers:Worker[] }) {
       requestId.current=crypto.randomUUID()
       setAmount('');setNote('')
       await refresh()
-      setSuccess('Paiement enregistré dans le journal. Le solde a été recalculé.')
+      setSuccess('Paiement enregistré. Vérifie les soldes après actualisation.')
     } catch(e){setError(errorText(e))}
     finally{setBusy(false)}
   }
   async function cancelPayment(p:WorkerPayment){
-    if(busy || p.kind==='reversal' || alreadyReversed.has(p.id))return
+    if(busy || loading || loadFailed || p.kind==='reversal' || alreadyReversed.has(p.id))return
     const why=window.prompt('Motif de l’annulation (obligatoire)', 'Erreur de saisie')?.trim()
     if(!why)return
     if(!window.confirm(`Annuler comptablement le versement de ${money(p.amount_cents)} du ${p.payment_date} ? L'écriture d'origine restera dans l'historique.`))return
@@ -94,14 +95,14 @@ export function WorkerPayroll({ workers }: { workers:Worker[] }) {
   return <section className="payroll">
     <div className="section-bar"><div><h2><Banknote size={20}/> Avances et paiements</h2><p>Journal des décaissements réels. Les gains acquis restent conservés séparément.</p></div></div>
     <div className="payroll-metrics">
-      <div><span>Gagné</span><strong>{money(totals.earned)}</strong></div>
-      <div><span>Versé net</span><strong>{money(totals.paid)}</strong></div>
-      <div><span>Solde global</span><strong>{money(totals.due)}</strong></div>
+      <div><span>Gagné</span><strong>{loading||loadFailed?'—':money(totals.earned)}</strong></div>
+      <div><span>Versé net</span><strong>{loading||loadFailed?'—':money(totals.paid)}</strong></div>
+      <div><span>Solde global</span><strong>{loading||loadFailed?'—':money(totals.due)}</strong></div>
     </div>
     <p className="quiet">Un solde négatif signifie qu'une avance reste à récupérer sur les gains futurs, ou qu'une correction des gains est nécessaire.</p>
     {error && <p className="data-error" role="alert">{error}</p>}
     {success && <p className="payroll-success" role="status"><CheckCircle2 size={17}/>{success}</p>}
-    {loading ? <p className="quiet">Chargement du journal…</p> : workers.length===0 ? <div className="muted-panel">Ajoute d'abord des ouvriers dans le registre.</div> : <>
+    {loading ? <p className="quiet">Chargement du journal…</p> : loadFailed ? <button type="button" className="field-quiet-button" onClick={()=>void refresh()}>Réessayer le chargement</button> : workers.length===0 ? <div className="muted-panel">Ajoute d'abord des ouvriers dans le registre.</div> : <>
       <section className="payroll-worker-choices">
         <h3>Soldes par ouvrier</h3>
         <p>Sélectionne une personne pour enregistrer son versement. Les ouvriers archivés restent dans l'historique.</p>
