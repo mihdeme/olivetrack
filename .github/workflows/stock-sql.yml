@@ -50,3 +50,6 @@ jobs:
         run: |
           psql -X -v ON_ERROR_STOP=1 -f supabase/pending/phase8_1_stock.sql
           psql -X -v ON_ERROR_STOP=1 -f supabase/tests/phase8_1_stock.sql
+
+      - name: Concurrent deliveries and populated RLS check
+        run: bash supabase/tests/phase8_stock_concurrency.sh
