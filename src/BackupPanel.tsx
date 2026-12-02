@@ -20,7 +20,7 @@ export function BackupPanel(){
   }finally{setBusy(false)}
  }
  return <details className="backup-panel">
-  <summary className="backup-panel-title"><Archive size={21}/><span><strong>Copie de sauvegarde</strong><small>Exporter les dix tables de la campagne (privé)</small></span></summary>
+  <summary className="backup-panel-title"><Archive size={21}/><span><strong>Copie de sauvegarde</strong><small>Exporter les treize tables de la campagne (privé)</small></span></summary>
   <div className="backup-content">
   <p>À conserver dans un espace privé sécurisé, idéalement avant la saison et chaque semaine. Le fichier JSON contient des données personnelles et financières <strong>non chiffrées</strong>.</p>
   <button type="button" className="backup-export" onClick={()=>void exportData()} disabled={busy}>
