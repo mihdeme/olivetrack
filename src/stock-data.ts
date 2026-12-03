@@ -82,3 +82,7 @@ export async function saveGroupHarvestWithStock(input:{
  p_expected_extra:input.expectedExtra,p_extra_sacks:input.extraSacks,p_extra_note:input.extraNote.trim()})
  if(error)throw Error(error.message)
 }
+
+export type AdjustmentDetail={id:string;reason:string;reversal_of:string|null;reversed:boolean}
+export async function adjustmentDetails(ids:string[]):Promise<AdjustmentDetail[]>{if(!ids.length)return [];const [original,inverse]=await Promise.all([db().from('stock_adjustments').select('id,reason,reversal_of').in('id',ids),db().from('stock_adjustments').select('reversal_of').in('reversal_of',ids)]);if(original.error)throw Error(original.error.message);if(inverse.error)throw Error(inverse.error.message);const reversed=new Set((inverse.data??[]).map(x=>x.reversal_of));return (original.data??[]).map(x=>({...x,reversed:reversed.has(x.id)}))}
+export async function reverseAdjustment(id:string,reason:string){const {error}=await db().rpc('reverse_stock_adjustment',{p_id:id,p_reason:reason});if(error)throw Error(error.message)}

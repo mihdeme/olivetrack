@@ -74,3 +74,7 @@ export async function markAbsent(attendanceId: string): Promise<void> {
 export async function assignGroup(attendanceId: string, groupId: string | null): Promise<void> {
   assertResult(await db().from('attendances').update({ group_id: groupId }).eq('id', attendanceId).select('id').single())
 }
+
+export async function deleteUnusedWorker(id:string){const {error}=await db().rpc('delete_unused_worker',{p_id:id});if(error)throw Error(error.message)}
+export async function deleteEmptyDay(id:string){const {error}=await db().rpc('delete_empty_work_day',{p_id:id});if(error)throw Error(error.message)}
+export async function copyPreviousTeam(date:string){const {data,error}=await db().rpc('copy_previous_team',{p_date:date});if(error)throw Error(error.message);return Number(data)}

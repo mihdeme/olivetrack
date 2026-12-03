@@ -1,6 +1,7 @@
 import {useCallback,useEffect,useRef,useState,type FormEvent} from 'react'
 import {Package,Plus,RefreshCw,Check,ArrowDownLeft,ArrowUpRight} from 'lucide-react'
-import {getStockSummary,listStockMovements,recordStockAdjustment,saveExtraProduction,type StockSummary,type StockMovement,type ExtraProduction} from './stock-data'
+import {ActionDialog} from './ActionDialog'
+import {adjustmentDetails,reverseAdjustment,type AdjustmentDetail,getStockSummary,listStockMovements,recordStockAdjustment,saveExtraProduction,type StockSummary,type StockMovement,type ExtraProduction} from './stock-data'
 import {ensureDay} from './phase2-data'
 import './stock.css'
 const msg=(e:unknown)=>e instanceof Error?e.message:'Opération impossible.'
@@ -34,6 +35,8 @@ export function ExtraProductionCard({date,extra,groupSacks,soloSacks,onSaved}:{d
 export function StockPanel({date}:{date:string}){
  const [summary,setSummary]=useState<StockSummary|null>(null)
  const [rows,setRows]=useState<StockMovement[]>([])
+ const [details,setDetails]=useState<AdjustmentDetail[]>([])
+ const [cancel,setCancel]=useState<StockMovement|null>(null)
  const [more,setMore]=useState(false)
  const [busy,setBusy]=useState(false)
  const [error,setError]=useState('')
@@ -46,7 +49,7 @@ export function StockPanel({date}:{date:string}){
  const lastPayload=useRef('')
  const reload=useCallback(async()=>{
   setBusy(true);setError('');setSummary(null)
-  try{const [s,m]=await Promise.all([getStockSummary(),listStockMovements()]);setSummary(s);setRows(m.rows);setMore(m.hasMore)}catch(e){setError(msg(e));setRows([]);setMore(false)}finally{setBusy(false)}
+  try{const [s,m]=await Promise.all([getStockSummary(),listStockMovements()]);setSummary(s);setRows(m.rows);setMore(m.hasMore);setDetails(await adjustmentDetails(m.rows.filter(x=>x.source==='adjustment').map(x=>x.source_id)))}catch(e){setError(msg(e));setRows([]);setMore(false)}finally{setBusy(false)}
  },[])
  useEffect(()=>{void reload()},[reload])
  const n=Number(qty),valid=/^\d+$/.test(qty)&&n>0&&n<=100000&&reason.trim().length>0&&Boolean(adjustDate)
@@ -62,9 +65,9 @@ export function StockPanel({date}:{date:string}){
  }
  async function next(){
   if(busy)return;setBusy(true);setError('')
-  try{const page=await listStockMovements({offset:rows.length});setRows(prev=>[...prev,...page.rows]);setMore(page.hasMore)}catch(e){setError(msg(e))}finally{setBusy(false)}
+  try{const page=await listStockMovements({offset:rows.length});const d=await adjustmentDetails(page.rows.filter(x=>x.source==='adjustment').map(x=>x.source_id));setRows(prev=>[...prev,...page.rows]);setDetails(prev=>[...prev,...d]);setMore(page.hasMore)}catch(e){setError(msg(e))}finally{setBusy(false)}
  }
- return <section className="stock-panel">
+ return <section className="stock-panel">{cancel&&<ActionDialog title="Annuler l’ajustement" detail={"Le mouvement de "+cancel.delta_sacks+" sacs sera inversé à sa date d’origine, sans supprimer l’historique. Un stock négatif reste interdit."} reason danger onClose={()=>setCancel(null)} onConfirm={async why=>{await reverseAdjustment(cancel.source_id,why);await reload()}}/>}
   <div className="stock-card stock-dashboard"><div className="stock-heading"><span className="field-kicker">INVENTAIRE DE CAMPAGNE</span><button type="button" className="field-icon" disabled={busy} onClick={()=>void reload()} aria-label="Actualiser le stock"><RefreshCw size={18}/></button></div>
    <span>Stock disponible aujourd’hui</span><strong className="stock-big">{summary?.enabled&&summary.unknown_deliveries===0?summary.remaining_sacks:'—'} <small>sacs</small></strong>
    {summary&&!summary.enabled&&<p>Contrôle de stock non activé. Les quantités doivent être rapprochées avant la mise en service.</p>}
@@ -82,7 +85,7 @@ export function StockPanel({date}:{date:string}){
   </form>}
   {error&&<p className="data-error" role="alert">{error}</p>}
   <div className="stock-card"><div className="stock-heading"><div><span className="field-kicker">HISTORIQUE</span><h3>Mouvements de stock</h3></div></div>
-   {rows.map(m=><div className="stock-movement" key={m.source+'-'+m.source_id}>{m.delta_sacks>0?<ArrowDownLeft size={18}/>:<ArrowUpRight size={18}/>}<div><strong>{labels[m.source]}</strong><small>{m.movement_date}</small></div><strong>{m.delta_sacks>0?'+':''}{m.delta_sacks}</strong></div>)}
+   {rows.map(m=>{const d=details.find(x=>x.id===m.source_id);return <div className="stock-movement" key={m.source+'-'+m.source_id}>{m.delta_sacks>0?<ArrowDownLeft size={18}/>:<ArrowUpRight size={18}/>}<div><strong>{labels[m.source]}</strong><small>{m.movement_date}</small>{d&&<small>{d.reason}{d.reversed?' · Annulé':d.reversal_of?' · Annulation':''}</small>}{d&&!d.reversed&&!d.reversal_of&&<button className="field-quiet-button" disabled={busy||Boolean(lastPayload.current)} onClick={()=>setCancel(m)}>Annuler</button>}</div><strong>{m.delta_sacks>0?'+':''}{m.delta_sacks}</strong></div>})}
    {!rows.length&&<p>{busy?'Chargement…':'Aucun mouvement disponible.'}</p>}
    {more&&<button type="button" className="field-quiet-button" disabled={busy} onClick={()=>void next()}>Afficher la suite</button>}
   </div>

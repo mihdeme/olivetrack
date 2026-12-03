@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { ArrowLeft, ArrowRight, CalendarDays, Check, CheckCheck, CircleDollarSign, Clock3, Trash2, Layers3, Pencil, Plus, Search, Sprout, UsersRound } from 'lucide-react'
-import { listWorkers, getDay, ensureDay, listGroups, listAttendance, createGroup, renameGroup, deleteEmptyGroup, type Worker, type WorkDay, type HarvestGroup, type Attendance } from './phase2-data'
+import {ActionDialog} from './ActionDialog'
+import { copyPreviousTeam, deleteEmptyDay, listWorkers, getDay, ensureDay, listGroups, listAttendance, createGroup, renameGroup, deleteEmptyGroup, type Worker, type WorkDay, type HarvestGroup, type Attendance } from './phase2-data'
 import { bulkAttendance, listIndividualCompensations, type IndividualCompensation } from './phase45-data'
 import { HarvestAccounting } from './Phase3'
 import { money } from './phase3-data'
@@ -40,6 +41,7 @@ export function FieldDay({initialTab='pointage'}:{initialTab?:Tab}={}){
  const [selected,setSelected]=useState<string[]>([])
  const [selectMode,setSelectMode]=useState(false)
  const [groupName,setGroupName]=useState('')
+ const [dayAction,setDayAction]=useState<'copy'|'delete'|null>(null)
  const [editing,setEditing]=useState<Worker|null>(null)
  const [undoPresence,setUndoPresence]=useState<{dayId:string;workerId:string;name:string}|null>(null)
  const [busy,setBusy]=useState(false)
@@ -113,7 +115,7 @@ export function FieldDay({initialTab='pointage'}:{initialTab?:Tab}={}){
  const soloSacks=individual.filter(x=>x.mode==='individual_sacks').reduce((s,x)=>s+x.quantity,0)
  const earningsTotal=harvests.reduce((s,h)=>s+h.total_cents,0)+individual.reduce((s,x)=>s+x.amount_cents,0)
  const individualRows=attendance.filter(a=>!a.group_id).map(a=>({worker:workers.find(w=>w.id===a.worker_id),pay:individual.find(x=>x.worker_id===a.worker_id)})).filter((x):x is {worker:Worker,pay:IndividualCompensation|undefined}=>Boolean(x.worker))
- return <div className="field-day">
+ return <div className="field-day">{dayAction&&<ActionDialog title={dayAction==="copy"?"Reprendre les groupes de la veille":"Supprimer la journée vide"} detail={dayAction==="copy"?"Les ouvriers actifs et leurs groupes seront repris, sans salaire ni sac. La journée doit être vide.":"Aucun groupe, présence ni production ne doit rester."} danger={dayAction==="delete"} onClose={()=>setDayAction(null)} onConfirm={async()=>{if(dayAction==="copy")await copyPreviousTeam(date);else if(day)await deleteEmptyDay(day.id);await refresh()}}/>}
   <section className="field-hero">
    <div className="field-hero-top"><span className="field-kicker">CARNET DE CAMPAGNE / JOURNÉE</span><span className="field-status"><span/> {loading?'Chargement':dayReady?'À jour':'Non synchronisé'}</span></div>
    <div className="field-date-row"><button className="field-icon on-dark" disabled={busy||loading||Boolean(editing)} onClick={()=>setDate(d=>adjacentDate(d,-1))} aria-label="Jour précédent"><ArrowLeft size={20}/></button>
@@ -132,6 +134,7 @@ export function FieldDay({initialTab='pointage'}:{initialTab?:Tab}={}){
    <div className="field-heading"><div><span className="field-kicker">ÉQUIPE DU JOUR</span><h3>Pointage rapide</h3></div><button className="field-quiet-button" onClick={()=>{setSelectMode(v=>!v);setSelected([])}}>{selectMode?'Terminer':'Sélection multiple'}</button></div>
    <button className="field-quiet-button v2-copy" disabled={busy||loading} onClick={()=>void copyPrevious()}>Reprendre les présents de la veille</button>
    {undoPresence&&<div className="v2-notice" role="status"><span>{undoPresence.name} marqué présent</span><button disabled={busy||loading} onClick={()=>void perform(()=>bulkAttendance({dayId:undoPresence.dayId,workerIds:[undoPresence.workerId],action:"absent"}))}>Annuler</button></div>}
+   <div className="v2-group-actions"><button disabled={busy||loading||attendance.length>0||groups.length>0||Boolean(extra)} onClick={()=>setDayAction("copy")}>Reprendre les groupes</button>{day&&attendance.length===0&&groups.length===0&&!extra&&<button disabled={busy||loading} onClick={()=>setDayAction("delete")}>Supprimer la journée vide</button>}</div>
    <div className="field-search"><Search size={19}/><input type="search" placeholder="Rechercher parmi les ouvriers…" value={search} onChange={e=>setSearch(e.target.value)} aria-label="Rechercher un ouvrier"/><span>{visible.length}</span></div>
    <div className="field-filters">{([{id:'all',label:'Tous'},{id:'present',label:'Présents'},{id:'absent',label:'Absents'},{id:'unassigned',label:'À affecter'}] as const).map(f=><button key={f.id} onClick={()=>setFilter(f.id)} className={filter===f.id?'active':''}>{f.label}</button>)}</div>
    {selectMode&&<div className="field-bulk-line"><button onClick={()=>setSelected(visible.map(w=>w.id))}>Tout sélectionner ({visible.length})</button><button onClick={()=>setSelected([])}>Effacer</button></div>}

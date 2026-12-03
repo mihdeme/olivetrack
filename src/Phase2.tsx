@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { Search, CalendarDays, Check, ChevronLeft, ChevronRight, Plus, Pencil, RefreshCcw, Save, UsersRound, UserRoundPlus, Archive, RotateCcw, Trash2 } from 'lucide-react'
 import { HarvestAccounting, WorkerEarningsSummary } from './Phase3'
+import {ActionDialog} from './ActionDialog'
 import { WorkerPayroll } from './Phase4'
 import {
-  addWorker, assignGroup, createGroup, deleteEmptyGroup, editWorker, ensureDay,
+  addWorker, deleteUnusedWorker, assignGroup, createGroup, deleteEmptyGroup, editWorker, ensureDay,
   getDay, listAttendance, listGroups, listWorkers, markAbsent, markPresent,
   renameGroup,
   type Worker, type WorkDay, type HarvestGroup, type Attendance,
@@ -36,6 +37,7 @@ export function WorkerRegister({initialView='register',startNew=false}:{initialV
   const [form, setForm] = useState<WorkerForm>(emptyForm)
   const [showArchived, setShowArchived] = useState(false)
   const [search, setSearch] = useState('')
+  const [remove,setRemove]=useState<Worker|null>(null)
   const [view, setView] = useState<'register'|'payroll'>(initialView)
 
   const refresh = useCallback(async () => {
@@ -75,7 +77,7 @@ export function WorkerRegister({initialView='register',startNew=false}:{initialV
     finally { setBusy(false) }
   }
   const visible = workers.filter(w => (showArchived || w.is_active) && w.full_name.toLocaleLowerCase('fr').includes(search.toLocaleLowerCase('fr')))
-  return <section className="phase2">
+  return <section className="phase2">{remove&&<ActionDialog title="Supprimer la fiche" detail={remove.full_name+" : possible uniquement sans historique. Sinon, archive cet ouvrier."} danger onClose={()=>setRemove(null)} onConfirm={async()=>{await deleteUnusedWorker(remove.id);setEditing(null);await refresh()}}/>}
     <div className="worker-tabs" role="group" aria-label="Ouvriers et paiements"><button type="button" className={view==='register'?'selected':''} onClick={()=>setView('register')}>Registre</button><button type="button" className={view==='payroll'?'selected':''} onClick={()=>setView('payroll')}>Paies et avances</button></div>
     {view==='register' && <>
     <div className="section-bar"><div><h2>Registre des ouvriers</h2><p>Identité conservée d'une journée à l'autre, même en cas de départ.</p></div><button className="small-action" onClick={() => beginEdit('new')}><Plus size={17}/> Ajouter</button></div>
@@ -88,7 +90,7 @@ export function WorkerRegister({initialView='register',startNew=false}:{initialV
       <label htmlFor="worker-phone">Téléphone (facultatif)</label><input id="worker-phone" type="tel" maxLength={40} value={form.phone} onChange={e => setForm(f => ({ ...f, phone: e.target.value }))} placeholder="06..."/>
       <label htmlFor="worker-notes">Remarques (facultatives)</label><textarea id="worker-notes" maxLength={500} rows={2} value={form.notes} onChange={e => setForm(f => ({ ...f, notes: e.target.value }))} placeholder="Détails utiles"/>
       <div className="editor-buttons"><button type="button" className="text-action" disabled={busy} onClick={() => setEditing(null)}>Annuler</button><button className="small-action" disabled={busy} type="submit"><Save size={16}/> Enregistrer</button></div>
-    </form></div></div>}
+    </form>{editing!=="new"&&<button className="field-destructive" type="button" disabled={busy} onClick={()=>{setRemove(editing);setEditing(null)}}><Trash2 size={17}/> Supprimer cette fiche</button>}</div></div>}
     <label className="simple-toggle"><input type="checkbox" checked={showArchived} onChange={e => setShowArchived(e.target.checked)}/> Afficher les ouvriers archivés</label>
     {loading ? <p className="quiet">Chargement…</p> : visible.length === 0 ? <div className="muted-panel">Aucun résultat. Ajoute un ouvrier ou modifie la recherche.</div> : <div className="work-list">
       {visible.map(worker => <div className="work-row" key={worker.id}>

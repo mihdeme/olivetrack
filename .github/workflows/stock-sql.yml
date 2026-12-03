@@ -53,3 +53,9 @@ jobs:
 
       - name: Concurrent deliveries and populated RLS check
         run: bash supabase/tests/phase8_stock_concurrency.sh
+
+      - name: Phase 9 corrections and copy on disposable database
+        if: ${{ hashFiles('supabase/pending/phase9_corrections.sql') != '' }}
+        run: |
+          psql -X -v ON_ERROR_STOP=1 -f supabase/pending/phase9_corrections.sql
+          psql -X -v ON_ERROR_STOP=1 -f supabase/tests/phase9_corrections.sql

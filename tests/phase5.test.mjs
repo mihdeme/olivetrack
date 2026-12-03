@@ -23,7 +23,7 @@ test('Each actual financial transaction is distinct from revenue accrual and rev
  assert.match(sql,/v_old\.amount_cents/)
  assert.doesNotMatch(sql,/drop table|truncate table/i)
  assert.match(sql,/public\.reverse_campaign_entry/)
- assert.match(ui,/contrepassation/i)
+ assert.match(ui,/Annuler l’opération/);assert.match(ui,/await reverseEntry\(/)
 })
 test('Weights are grams, unit prices are integer cents, with exact SQL cent rounding',()=>{
  assert.match(sql,/weight_grams bigint/)
