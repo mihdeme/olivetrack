@@ -1,0 +1,37 @@
+name: V2 browser and PDF
+on:
+  push:
+    branches: ['phase-9-ux-v2']
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      VITE_SUPABASE_URL: https://olivetrack-test.invalid
+      VITE_SUPABASE_PUBLISHABLE_KEY: test-fixture-key
+      VITE_OWNER_USER_ID: fixture-owner
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci --no-audit --no-fund
+      - run: npm install --no-save --package-lock=false --no-audit --no-fund playwright@1.56.1
+      - run: npx playwright install --with-deps chromium webkit
+      - run: sudo apt-get install -y poppler-utils
+      - run: |
+          npm run dev -- --port 4173 > /tmp/vite.log 2>&1 &
+          for n in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:4173/tests/browser/ >/dev/null; then break; fi
+            sleep 1
+          done
+          node tests/browser/run.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v2-browser-pdf
+          path: browser-results
