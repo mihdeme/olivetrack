@@ -8,3 +8,5 @@
 
 @media screen{.v2-periods{grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap}.v2-periods button{min-height:44px;background:#edf3ed;border:1px solid #d2e1d5;border-radius:9px;padding:8px;font-size:14px;color:#183b2b}.v2 .reports-options button strong{font-size:16px}.v2 .reports-options button small{font-size:13px;color:#526459}.v2 .reports-controls label{font-size:14px}.v2 .reports-print-btn{min-height:48px;font-size:15px}.v2 .reports-ios-hint{font-size:13px}}
 @media print{.v2-periods{display:none!important}}
+
+@media screen{.v2-correction-fields{min-width:0;border:0;padding:0;margin:0;display:flex;flex-direction:column;gap:12px}.v2-correction-fields input,.v2-correction-fields select,.v2-correction-fields textarea{min-width:0;max-width:100%}.v2-correction-fields:disabled{opacity:.75}.v2 .p5-entry-right button,.v2 .payroll-row-right button{display:flex;justify-content:center;gap:4px;margin-top:5px;width:100%}}

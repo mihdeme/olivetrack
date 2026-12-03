@@ -72,4 +72,63 @@ begin
 end $$;
 revoke all on function public.reverse_stock_adjustment(uuid,text) from public,anon,authenticated;
 grant execute on function public.reverse_stock_adjustment(uuid,text) to authenticated;
+-- A correction fixes a data-entry error, not a new real cash event. The inverse
+-- has the original effective date; the replacement has the explicitly chosen date.
+-- A deterministic inverse key binds it to the replacement key on retries.
+create function public.correct_campaign_entry(p_id uuid,p_reason text,p_entry_date date,p_buyer_id uuid,p_weight_grams bigint,p_unit_price_cents integer,p_sacks integer,p_harvest_date date,p_amount_cents bigint,p_category text,p_method text,p_reference text,p_note text,p_request_id uuid)
+returns uuid language plpgsql security definer set search_path='' as $
+declare o uuid:=(select auth.uid()); a public.campaign_ledger%rowtype; r public.campaign_ledger%rowtype; inverse_key uuid; result_id uuid;
+begin
+ if o is distinct from '06070673-2b2b-4d95-bb32-c626404f0601'::uuid then raise exception 'Non autorisé' using errcode='42501';end if;
+ if p_request_id is null or p_reason is null or length(btrim(p_reason)) not between 1 and 400 then raise exception 'Motif et clé obligatoires';end if;
+ inverse_key:=md5(p_request_id::text||':campaign-correction')::uuid;
+ update public.stock_control set revision=revision+1 where id;
+ select * into a from public.campaign_ledger where id=p_id and owner_id=o and reversal_of is null;
+ if not found then raise exception 'Opération originale introuvable';end if;
+ select * into r from public.campaign_ledger where reversal_of=a.id;
+ if found then
+  if r.request_id<>inverse_key or r.note<>btrim(p_reason) or not exists(select 1 from public.campaign_ledger where request_id=p_request_id and owner_id=o and reversal_of is null) then raise exception 'Cette opération est déjà annulée ou modifiée';end if;
+ else
+  if exists(select 1 from public.campaign_ledger where request_id=p_request_id) then raise exception 'Clé déjà utilisée';end if;
+  insert into public.campaign_ledger(owner_id,kind,entry_date,buyer_id,harvest_date,sacks,weight_grams,unit_price_cents,amount_cents,category,method,reference,note,reversal_of,request_id)
+  values(o,a.kind||'_reversal',a.entry_date,a.buyer_id,a.harvest_date,-a.sacks,-a.weight_grams,a.unit_price_cents,-a.amount_cents,a.category,a.method,a.reference,btrim(p_reason),a.id,inverse_key);
+ end if;
+ result_id:=public.record_campaign_entry(a.kind,p_entry_date,p_buyer_id,p_weight_grams,p_unit_price_cents,p_sacks,p_harvest_date,p_amount_cents,p_category,p_method,p_reference,p_note,p_request_id);
+ if (select enabled from public.stock_control where id) then perform olivetrack_private.assert_stock_valid();end if;
+ return result_id;
+end $;
+revoke all on function public.correct_campaign_entry(uuid,text,date,uuid,bigint,integer,integer,date,bigint,text,text,text,text,uuid) from public,anon,authenticated;
+grant execute on function public.correct_campaign_entry(uuid,text,date,uuid,bigint,integer,integer,date,bigint,text,text,text,text,uuid) to authenticated;
+create function public.correct_worker_payment(p_id uuid,p_reason text,p_amount bigint,p_kind text,p_date date,p_note text,p_request_id uuid)
+returns uuid language plpgsql security definer set search_path='' as $
+declare o uuid:=(select auth.uid()); a public.worker_payments%rowtype; r public.worker_payments%rowtype; inverse_key uuid;
+begin
+ if o is distinct from '06070673-2b2b-4d95-bb32-c626404f0601'::uuid then raise exception 'Non autorisé' using errcode='42501';end if;
+ if p_request_id is null or p_reason is null or length(btrim(p_reason)) not between 1 and 400 then raise exception 'Motif et clé obligatoires';end if;
+ inverse_key:=md5(p_request_id::text||':payment-correction')::uuid;
+ select * into a from public.worker_payments where id=p_id and owner_id=o and reversal_of is null;
+ if not found then raise exception 'Paiement original introuvable';end if;
+ perform 1 from public.workers where id=a.worker_id and owner_id=o for update;
+ select * into r from public.worker_payments where reversal_of=a.id;
+ if found then
+  if r.request_id<>inverse_key or r.note<>btrim(p_reason) or not exists(select 1 from public.worker_payments where request_id=p_request_id and owner_id=o and reversal_of is null) then raise exception 'Ce paiement est déjà annulé ou modifié';end if;
+ else
+  if exists(select 1 from public.worker_payments where request_id=p_request_id) then raise exception 'Clé déjà utilisée';end if;
+  insert into public.worker_payments(owner_id,worker_id,payment_date,kind,amount_cents,note,request_id,reversal_of)
+  values(o,a.worker_id,a.payment_date,'reversal',-a.amount_cents,btrim(p_reason),inverse_key,a.id);
+ end if;
+ return public.record_worker_payment(a.worker_id,p_amount,p_kind,p_date,p_note,p_request_id);
+end $;
+revoke all on function public.correct_worker_payment(uuid,text,bigint,text,date,text,uuid) from public,anon,authenticated;
+grant execute on function public.correct_worker_payment(uuid,text,bigint,text,date,text,uuid) to authenticated;
+create function public.delete_unused_buyer(p_id uuid) returns void
+language plpgsql security definer set search_path='' as $
+begin
+ if (select auth.uid()) is distinct from '06070673-2b2b-4d95-bb32-c626404f0601'::uuid then raise exception 'Non autorisé' using errcode='42501';end if;
+ delete from public.olives_buyers where id=p_id and owner_id=(select auth.uid());
+ if not found then raise exception 'Acheteur introuvable';end if;
+exception when foreign_key_violation then raise exception 'Cet acheteur possède un historique. Désactive-le plutôt que de le supprimer.';
+end $;
+revoke all on function public.delete_unused_buyer(uuid) from public,anon,authenticated;
+grant execute on function public.delete_unused_buyer(uuid) to authenticated;
 commit;

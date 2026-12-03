@@ -87,3 +87,5 @@ export async function reversePayment(input:{paymentId:string;note:string;request
   })
   if (error) throw Error(error.message)
 }
+
+export async function correctPayment(input:{id:string;reason:string;amountCents:number;kind:Exclude<PaymentKind,'reversal'>;date:string;note:string;requestId:string}){const {error}=await db().rpc('correct_worker_payment',{p_id:input.id,p_reason:input.reason,p_amount:input.amountCents,p_kind:input.kind,p_date:input.date,p_note:input.note,p_request_id:input.requestId});if(error)throw Error(error.message)}

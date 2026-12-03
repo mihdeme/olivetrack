@@ -34,4 +34,27 @@ do $$ begin
  begin perform public.copy_previous_team('2025-11-03');raise exception 'Unauthorized';exception when insufficient_privilege then null;end;
  begin perform public.reverse_stock_adjustment(gen_random_uuid(),'Test');raise exception 'Unauthorized';exception when insufficient_privilege then null;end;
 end $$;
+-- Correction atomicity and retry: invalid replacement rolls back its inverse.
+select set_config('request.jwt.claim.sub','06070673-2b2b-4d95-bb32-c626404f0601',true);
+do $
+declare b uuid; w uuid; e uuid; p uuid; k uuid:=gen_random_uuid(); pk uuid:=gen_random_uuid(); result_id uuid; pr uuid; u uuid;
+begin
+ insert into public.olives_buyers(name) values('Correction test') returning id into b;
+ insert into public.olives_buyers(name) values('Buyer unused') returning id into u;
+ perform public.delete_unused_buyer(u);
+ if exists(select 1 from public.olives_buyers where id=u) then raise exception 'Buyer deletion';end if;
+ e:=public.record_campaign_entry('receipt','2025-11-01',b,null,null,null,null,10000,null,'cash','','',gen_random_uuid());
+ begin perform public.correct_campaign_entry(e,'Invalid','2025-11-01',b,null,null,null,null,-1,null,'cash','','',gen_random_uuid());raise exception 'Invalid accepted';exception when sqlstate '22023' then null;end;
+ if exists(select 1 from public.campaign_ledger where reversal_of=e) then raise exception 'Partial correction';end if;
+ result_id:=public.correct_campaign_entry(e,'Fix','2025-11-01',b,null,null,null,null,20000,null,'cash','','',k);
+ if result_id<>public.correct_campaign_entry(e,'Fix','2025-11-01',b,null,null,null,null,20000,null,'cash','','',k) then raise exception 'Retry mismatch';end if;
+ if (select sum(amount_cents) from public.campaign_ledger where buyer_id=b)<>20000 then raise exception 'Corrected receipt sum';end if;
+ if (select entry_date from public.campaign_ledger where reversal_of=e)<>'2025-11-01'::date then raise exception 'Correction date';end if;
+ insert into public.workers(full_name) values('Paiement correction') returning id into w;
+ p:=public.record_worker_payment(w,10000,'advance','2025-11-01','',gen_random_uuid());
+ pr:=public.correct_worker_payment(p,'Fix',15000,'advance','2025-11-01','',pk);
+ if pr<>public.correct_worker_payment(p,'Fix',15000,'advance','2025-11-01','',pk) then raise exception 'Payment retry';end if;
+ if (select sum(amount_cents) from public.worker_payments where worker_id=w)<>15000 then raise exception 'Payment correction sum';end if;
+end $;
+set constraints all immediate;
 rollback;

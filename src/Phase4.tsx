@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { Banknote, BookOpenText, CalendarDays, CheckCircle2, RotateCcw, ShieldAlert } from 'lucide-react'
+import {EditPaymentDialog} from './EditTransaction'
 import {ActionDialog} from './ActionDialog'
 import type { Worker } from './phase2-data'
 import { money } from './phase3-data'
@@ -23,6 +24,7 @@ export function WorkerPayroll({ workers }: { workers:Worker[] }) {
   const [selected,setSelected] = useState('')
   const [search,setSearch]=useState('')
   const [cancel,setCancel]=useState<WorkerPayment|null>(null)
+  const [edit,setEdit]=useState<WorkerPayment|null>(null)
   const [date,setDate] = useState(todayLocal)
   const [amount,setAmount] = useState('')
   const [kind,setKind] = useState<Exclude<PaymentKind,'reversal'>>('weekly')
@@ -94,7 +96,7 @@ export function WorkerPayroll({ workers }: { workers:Worker[] }) {
     setAmount((stats.due/100).toFixed(2))
     clearRequest()
   }
-  return <section className="payroll">{cancel&&<ActionDialog title="Annuler le paiement" detail={money(cancel.amount_cents)+" · "+cancel.payment_date+". Le montant sera retiré des paiements nets, sans effacer l’historique."} reason danger onClose={()=>setCancel(null)} onConfirm={why=>cancelPayment(cancel,why)}/>}
+  return <section className="payroll">{edit&&<EditPaymentDialog payment={edit} name={selectedWorker?.full_name??"Ouvrier"} onClose={()=>{setEdit(null);void refresh()}} onSaved={refresh}/>}{cancel&&<ActionDialog title="Annuler le paiement" detail={money(cancel.amount_cents)+" · "+cancel.payment_date+". Le montant sera retiré des paiements nets, sans effacer l’historique."} reason danger onClose={()=>setCancel(null)} onConfirm={why=>cancelPayment(cancel,why)}/>}
     <div className="section-bar"><div><h2><Banknote size={20}/> Avances et paiements</h2><p>Journal des décaissements réels. Les gains acquis restent conservés séparément.</p></div></div>
     <div className="payroll-metrics">
       <div><span>Gagné</span><strong>{loading||loadFailed?'—':money(totals.earned)}</strong></div>
@@ -152,10 +154,10 @@ export function WorkerPayroll({ workers }: { workers:Worker[] }) {
         {workerPayments.length===0?<p className="quiet">Aucun versement enregistré pour cet ouvrier.</p>:
         <div className="payroll-list">{workerPayments.map(p=><div key={p.id} className="payroll-row">
           <div className="payroll-row-main"><strong>{paymentLabels[p.kind]}</strong><small>{p.payment_date}{p.note?' · '+p.note:''}</small>
-            {alreadyReversed.has(p.id) && <small className="payroll-cancelled">Annulé par contrepassation</small>}
+            {alreadyReversed.has(p.id) && <small className="payroll-cancelled">Paiement annulé</small>}
           </div>
           <div className="payroll-row-right"><strong className={p.amount_cents<0?'payroll-negative':''}>{p.amount_cents<0?'− ':''}{money(Math.abs(p.amount_cents))}</strong>
-            {p.kind!=='reversal'&&!alreadyReversed.has(p.id)&&<button type="button" className="payroll-reverse" disabled={busy} onClick={()=>setCancel(p)}><RotateCcw size={13}/> Annuler</button>}
+            {p.kind!=='reversal'&&!alreadyReversed.has(p.id)&&<><button type="button" className="payroll-reverse" disabled={busy||uncertain} onClick={()=>setEdit(p)}>Modifier</button><button type="button" className="payroll-reverse" disabled={busy||uncertain} onClick={()=>setCancel(p)}><RotateCcw size={13}/> Annuler</button></>}
           </div>
         </div>)}</div>}
       </section>

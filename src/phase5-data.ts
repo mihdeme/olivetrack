@@ -96,3 +96,6 @@ export function totals(entries:Entry[]){
  const sacks=entries.filter(e=>e.kind==='sale'||e.kind==='sale_reversal').reduce((sum,e)=>sum+(e.sacks??0),0)
  return {sold,received,expenses,weight,sacks,outstanding:sold-received}
 }
+
+export async function correctEntry(id:string,reason:string,entry:NewEntry){const {error}=await getDB().rpc('correct_campaign_entry',{p_id:id,p_reason:reason,p_entry_date:entry.date,p_buyer_id:entry.buyerId,p_weight_grams:entry.weightGrams,p_unit_price_cents:entry.priceCents,p_sacks:entry.sacks,p_harvest_date:entry.harvestDate,p_amount_cents:entry.amountCents,p_category:entry.category,p_method:entry.method,p_reference:entry.reference,p_note:entry.note,p_request_id:entry.requestId});if(error)throw Error(error.message)}
+export async function deleteUnusedBuyer(id:string){const {error}=await getDB().rpc('delete_unused_buyer',{p_id:id});if(error)throw Error(error.message)}

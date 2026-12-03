@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { ArrowDownLeft, ArrowRight, ArrowUpRight, BookOpenText, Check, CircleHelp, Coins, FileText, Landmark, Pencil, Plus, CalendarDays, RotateCcw, Search, Scale, Truck, X } from 'lucide-react'
-import { listBuyers, saveBuyer, listLedger, createEntry, reverseEntry, totals, parseKg, parseDh, formatKg, expectedSale, methodLabels, categoryLabels, kindLabels, type Buyer, type Entry, type ExpenseCategory, type PaymentMethod, type NewEntry } from './phase5-data'
+import { listBuyers, saveBuyer, deleteUnusedBuyer, listLedger, createEntry, reverseEntry, totals, parseKg, parseDh, formatKg, expectedSale, methodLabels, categoryLabels, kindLabels, type Buyer, type Entry, type ExpenseCategory, type PaymentMethod, type NewEntry } from './phase5-data'
+import {EditEntryDialog,EditPaymentDialog} from './EditTransaction'
 import {ActionDialog} from './ActionDialog'
 import { readPayroll,reversePayment,paymentLabels,type WorkerPayment,type WorkerEarning,type PaymentKind } from './phase4-data'
 import {listWorkers,type Worker} from './phase2-data'
@@ -56,7 +57,7 @@ function BuyerSheet({buyer,onClose,onSaved}:BuyerSheetProps){
     <label>Nom de l’acheteur *<input required minLength={2} maxLength={120} value={name} onChange={e=>setName(e.target.value)} placeholder="Ex. Coopérative Atlas"/></label>
     <label>Téléphone<input type="tel" maxLength={40} value={phone} onChange={e=>setPhone(e.target.value)}/></label>
     <label>Notes<input maxLength={400} value={note} onChange={e=>setNote(e.target.value)}/></label>
-    {buyer&&<label className="p5-checkbox"><input type="checkbox" checked={active} onChange={e=>setActive(e.target.checked)}/> Acheteur actif</label>}
+    {buyer&&<button className="field-destructive" type="button" disabled={busy} onClick={async()=>{if(!window.confirm("Supprimer cet acheteur uniquement s’il n’a aucun historique ?"))return;setBusy(true);setError('');try{await deleteUnusedBuyer(buyer.id);await onSaved('');onClose()}catch(e){setError(errorText(e))}finally{setBusy(false)}}}>Supprimer l’acheteur</button>}{buyer&&<label className="p5-checkbox"><input type="checkbox" checked={active} onChange={e=>setActive(e.target.checked)}/> Acheteur actif</label>}
     {error&&<p className="data-error" role="alert">{error}</p>}
     <button type="submit" className="field-primary" disabled={busy||name.trim().length<2}><Check size={17}/> Enregistrer l’acheteur</button>
    </form>
@@ -66,6 +67,8 @@ function BuyerSheet({buyer,onClose,onSaved}:BuyerSheetProps){
 
 export function Phase5({initialSection='ledger'}:{initialSection?:Section}={}){
  const [section,setSection]=useState<Section>(initialSection)
+ const [editEntry,setEditEntry]=useState<Entry|null>(null)
+ const [editPayment,setEditPayment]=useState<WorkerPayment|null>(null)
  const [correction,setCorrection]=useState<{source:'campaign'|'worker';id:string;amount:number}|null>(null)
  const [buyers,setBuyers]=useState<Buyer[]>([])
  const [entries,setEntries]=useState<Entry[]>([])
@@ -179,7 +182,7 @@ export function Phase5({initialSection='ledger'}:{initialSection?:Section}={}){
   const label=l.source==='worker'?paymentLabels[l.kind as PaymentKind]:e?kindLabels[e.kind]:''
   return [party,l.note,e?.reference,label,e?.category?categoryLabels[e.category as ExpenseCategory]:'',l.date,l.source==='worker'?'Paiements ouvriers':''].join(' ').toLocaleLowerCase('fr').includes(search.trim().toLocaleLowerCase('fr'))
  })
- return <div className="p5">{correction&&<ActionDialog title="Annuler l’opération" detail={money(correction.amount)+". Le stock et les soldes concernés seront recalculés. L’opération originale restera visible."} reason danger onClose={()=>setCorrection(null)} onConfirm={why=>undo(correction,why)}/>}
+ return <div className="p5">{editEntry&&<EditEntryDialog entry={editEntry} buyers={buyers} onClose={()=>{setEditEntry(null);setStockRevision(x=>x+1);void refresh()}} onSaved={refresh}/>}{editPayment&&<EditPaymentDialog payment={editPayment} name={workerNames.get(editPayment.worker_id)??"Ouvrier"} onClose={()=>{setEditPayment(null);void refresh()}} onSaved={refresh}/>}{correction&&<ActionDialog title="Annuler l’opération" detail={money(correction.amount)+". Le stock et les soldes concernés seront recalculés. L’opération originale restera visible."} reason danger onClose={()=>setCorrection(null)} onConfirm={why=>undo(correction,why)}/>}
   <div className="p5-hero">
    <div className="p5-hero-overline"><Coins size={17}/> LIVRE DE CAMPAGNE</div>
    <div className="p5-hero-title">Ventes & trésorerie</div>
@@ -254,7 +257,7 @@ export function Phase5({initialSection='ledger'}:{initialSection?:Section}={}){
      if(l.source==='worker')return <div className="p5-entry" key={financeKey(l)}>
       <div className="p5-entry-mark expense"><Coins size={18}/></div>
       <div className="p5-entry-body"><strong>{l.kind==='reversal'?'Annulation de paiement':paymentLabels[l.kind as PaymentKind]}</strong><small>{l.date} · {workerNames.get(l.partyId??'')??'Ouvrier archivé'}</small>{l.note&&<small>{l.note}</small>}<small>Module Ouvriers</small>{reversedPayments.has(l.id)&&<small className="p5-reversed">Opération annulée</small>}</div>
-      <div className="p5-entry-right"><strong>{l.amountCents<0?'− ':''}{money(Math.abs(l.amountCents))}</strong>{l.kind!=='reversal'&&!reversedPayments.has(l.id)&&<button disabled={busy||uncertain} onClick={()=>setCorrection({source:'worker',id:l.id,amount:l.amountCents})}><RotateCcw size={14}/> Annuler</button>}</div>
+      <div className="p5-entry-right"><strong>{l.amountCents<0?'− ':''}{money(Math.abs(l.amountCents))}</strong>{l.kind!=='reversal'&&!reversedPayments.has(l.id)&&<><button disabled={busy||uncertain} onClick={()=>setEditPayment(payments.find(p=>p.id===l.id)??null)}>Modifier</button><button disabled={busy||uncertain} onClick={()=>setCorrection({source:'worker',id:l.id,amount:l.amountCents})}><RotateCcw size={14}/> Annuler</button></>}</div>
      </div>
      if(!e)return null
      return <div className="p5-entry" key={financeKey(l)}>
@@ -265,7 +268,7 @@ export function Phase5({initialSection='ledger'}:{initialSection?:Section}={}){
        {reversedIds.has(e.id)&&<small className="p5-reversed">Opération annulée</small>}
       </div>
       <div className="p5-entry-right"><strong>{e.amount_cents<0?'− ':''}{money(Math.abs(e.amount_cents))}</strong>
-       {!isReversal(e.kind)&&!reversedIds.has(e.id)&&<button disabled={busy} onClick={()=>setCorrection({source:"campaign",id:e.id,amount:e.amount_cents})}><RotateCcw size={14}/> Annuler</button>}
+       {!isReversal(e.kind)&&!reversedIds.has(e.id)&&<><button disabled={busy||uncertain} onClick={()=>setEditEntry(e)}>Modifier</button><button disabled={busy||uncertain} onClick={()=>setCorrection({source:"campaign",id:e.id,amount:e.amount_cents})}><RotateCcw size={14}/> Annuler</button></>}
       </div>
      </div>
     })}</div>
