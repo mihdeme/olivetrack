@@ -8,7 +8,7 @@ permissions:
   contents: read
 jobs:
   browser:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     env:
       VITE_SUPABASE_URL: https://olivetrack-test.invalid
@@ -20,8 +20,10 @@ jobs:
         with:
           node-version: 22
       - run: npm ci --no-audit --no-fund
-      - run: npm install --no-save --package-lock=false --no-audit --no-fund playwright@1.56.1
-      - run: npx playwright install --with-deps chromium webkit
+      - run: |
+          npm install --prefix /tmp/ot-browser --no-save --no-audit --no-fund playwright@1.56.1
+          ln -s /tmp/ot-browser/node_modules/playwright node_modules/playwright
+          /tmp/ot-browser/node_modules/.bin/playwright install --with-deps chromium webkit
       - run: sudo apt-get install -y poppler-utils
       - run: |
           npm run dev -- --port 4173 > /tmp/vite.log 2>&1 &

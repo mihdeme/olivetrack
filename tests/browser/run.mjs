@@ -60,7 +60,7 @@ for(const [name,engine] of [['chromium',chromium],['webkit',webkit]]){
    await page.getByRole('button',{name:new RegExp(label.replace('&','&'))}).click()
    await page.locator('.reports-controls input[type=date]').nth(0).fill('2026-11-01');await page.locator('.reports-controls input[type=date]').nth(1).fill('2026-11-04')
    await page.getByRole('button',{name:'Générer l’aperçu A4'}).click();await wait(page.getByText('Rapport prêt',{exact:true}));await noOverflow(page);await geometry(page)
-   await page.getByRole('button',{name:'Imprimer / Enregistrer PDF'}).click();assert.equal(await page.evaluate(()=>window.__printed>0),true)
+   await page.evaluate(()=>{window.__printed=0});await page.getByRole('button',{name:'Imprimer / Enregistrer PDF'}).click();assert.equal(await page.evaluate(()=>window.__printed),1)
    if(name==='chromium'){
     const count=await page.locator('.report-page').count();const path=out+'/'+id+'.pdf'
     await page.emulateMedia({media:'print'});await geometry(page);await page.pdf({path,preferCSSPageSize:true,printBackground:true});await page.emulateMedia({media:'screen'})
