@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { ArrowDownLeft, ArrowRight, ArrowUpRight, BookOpenText, Check, CircleHelp, Coins, FileText, Landmark, Pencil, Plus, CalendarDays, RotateCcw, Search, Scale, Truck, X } from 'lucide-react'
 import { listBuyers, saveBuyer, listLedger, createEntry, reverseEntry, totals, parseKg, parseDh, formatKg, expectedSale, methodLabels, categoryLabels, kindLabels, type Buyer, type Entry, type ExpenseCategory, type PaymentMethod, type NewEntry } from './phase5-data'
-import { readPayroll,paymentLabels,type WorkerPayment,type WorkerEarning,type PaymentKind } from './phase4-data'
+import {ActionDialog} from './ActionDialog'
+import { readPayroll,reversePayment,paymentLabels,type WorkerPayment,type WorkerEarning,type PaymentKind } from './phase4-data'
 import {listWorkers,type Worker} from './phase2-data'
 import {financeLines,financeTotals,financeMatches,financeKey} from './finance'
 import { money } from './phase3-data'
@@ -65,6 +66,7 @@ function BuyerSheet({buyer,onClose,onSaved}:BuyerSheetProps){
 
 export function Phase5({initialSection='ledger'}:{initialSection?:Section}={}){
  const [section,setSection]=useState<Section>(initialSection)
+ const [correction,setCorrection]=useState<{source:'campaign'|'worker';id:string;amount:number}|null>(null)
  const [buyers,setBuyers]=useState<Buyer[]>([])
  const [entries,setEntries]=useState<Entry[]>([])
  const [stock,setStock]=useState<StockSummary|null>(null)
@@ -160,15 +162,14 @@ export function Phase5({initialSection='ledger'}:{initialSection?:Section}={}){
    setNotice('Écriture enregistrée et soldes actualisés.')
   }catch(err){setError(errorText(err)+' — Vérifie le journal avant toute nouvelle saisie.');}finally{setBusy(false)}
  }
- async function undo(entry:Entry){
-  const why=window.prompt('Motif de correction (obligatoire)', 'Erreur de saisie')?.trim()
-  if(!why)return
-  if(!window.confirm(`Contrepasser ${kindLabels[entry.kind]} de ${money(entry.amount_cents)} ?\nL’écriture initiale restera dans le journal.`))return
+ async function undo(target:{source:'campaign'|'worker';id:string},why:string){
+  if(busy||uncertain||loadFailed||!loaded)throw Error('Actualise le journal avant de corriger.')
   setBusy(true);setError('');setNotice('')
   try{
-   await reverseEntry(entry.id,why,crypto.randomUUID());setStockRevision(x=>x+1);await refresh()
-   setNotice('Contrepassation enregistrée. L’historique initial reste visible.')
-  }catch(err){setError(errorText(err))}finally{setBusy(false)}
+   if(target.source==='worker')await reversePayment({paymentId:target.id,note:why,requestId:crypto.randomUUID()})
+   else await reverseEntry(target.id,why,crypto.randomUUID())
+   setStockRevision(x=>x+1);await refresh();setNotice('Opération annulée. L’historique est conservé.')
+  }finally{setBusy(false)}
  }
  const journal=lines.filter(l=>{
   if(!financeMatches(l,journalFilter))return false
@@ -178,7 +179,7 @@ export function Phase5({initialSection='ledger'}:{initialSection?:Section}={}){
   const label=l.source==='worker'?paymentLabels[l.kind as PaymentKind]:e?kindLabels[e.kind]:''
   return [party,l.note,e?.reference,label,e?.category?categoryLabels[e.category as ExpenseCategory]:'',l.date,l.source==='worker'?'Paiements ouvriers':''].join(' ').toLocaleLowerCase('fr').includes(search.trim().toLocaleLowerCase('fr'))
  })
- return <div className="p5">
+ return <div className="p5">{correction&&<ActionDialog title="Annuler l’opération" detail={money(correction.amount)+". Le stock et les soldes concernés seront recalculés. L’opération originale restera visible."} reason danger onClose={()=>setCorrection(null)} onConfirm={why=>undo(correction,why)}/>}
   <div className="p5-hero">
    <div className="p5-hero-overline"><Coins size={17}/> LIVRE DE CAMPAGNE</div>
    <div className="p5-hero-title">Ventes & trésorerie</div>
@@ -253,7 +254,7 @@ export function Phase5({initialSection='ledger'}:{initialSection?:Section}={}){
      if(l.source==='worker')return <div className="p5-entry" key={financeKey(l)}>
       <div className="p5-entry-mark expense"><Coins size={18}/></div>
       <div className="p5-entry-body"><strong>{l.kind==='reversal'?'Annulation de paiement':paymentLabels[l.kind as PaymentKind]}</strong><small>{l.date} · {workerNames.get(l.partyId??'')??'Ouvrier archivé'}</small>{l.note&&<small>{l.note}</small>}<small>Module Ouvriers</small>{reversedPayments.has(l.id)&&<small className="p5-reversed">Opération annulée</small>}</div>
-      <div className="p5-entry-right"><strong>{l.amountCents<0?'− ':''}{money(Math.abs(l.amountCents))}</strong><small>Correction dans Ouvriers</small></div>
+      <div className="p5-entry-right"><strong>{l.amountCents<0?'− ':''}{money(Math.abs(l.amountCents))}</strong>{l.kind!=='reversal'&&!reversedPayments.has(l.id)&&<button disabled={busy||uncertain} onClick={()=>setCorrection({source:'worker',id:l.id,amount:l.amountCents})}><RotateCcw size={14}/> Annuler</button>}</div>
      </div>
      if(!e)return null
      return <div className="p5-entry" key={financeKey(l)}>
@@ -261,17 +262,17 @@ export function Phase5({initialSection='ledger'}:{initialSection?:Section}={}){
       <div className="p5-entry-body"><strong>{kindLabels[e.kind]}</strong><small>{e.entry_date} · {buyers.find(b=>b.id===e.buyer_id)?.name??(e.category?categoryLabels[e.category as ExpenseCategory]:'—')}</small>
        {e.weight_grams!==null&&<small>{formatKg(e.weight_grams)}{e.sacks!==null?' · '+e.sacks+' sacs':''}</small>}
        {(e.reference||e.note)&&<small>{[e.reference,e.note].filter(Boolean).join(' · ')}</small>}
-       {reversedIds.has(e.id)&&<small className="p5-reversed">Annulée par contrepassation</small>}
+       {reversedIds.has(e.id)&&<small className="p5-reversed">Opération annulée</small>}
       </div>
       <div className="p5-entry-right"><strong>{e.amount_cents<0?'− ':''}{money(Math.abs(e.amount_cents))}</strong>
-       {!isReversal(e.kind)&&!reversedIds.has(e.id)&&<button disabled={busy} onClick={()=>void undo(e)}><RotateCcw size={14}/> Corriger</button>}
+       {!isReversal(e.kind)&&!reversedIds.has(e.id)&&<button disabled={busy} onClick={()=>setCorrection({source:"campaign",id:e.id,amount:e.amount_cents})}><RotateCcw size={14}/> Annuler</button>}
       </div>
      </div>
     })}</div>
     {journal.length>journalLimit&&<button className="field-quiet-button" type="button" onClick={()=>setJournalLimit(n=>n+50)}>Afficher la suite ({journal.length-journalLimit})</button>}
     {journal.length===0&&<div className="field-empty">Aucune écriture correspondante.</div>}
    </section>}
-   {section!=='ledger'&&<div className="p5-journal-link"><BookOpenText size={17}/><span>Les écritures ne sont pas effacées : pour corriger, ouvre le Journal et choisis Corriger.</span><button onClick={()=>switchTab('ledger')}>Journal <ArrowRight size={15}/></button></div>}
+   {section!=='ledger'&&<div className="p5-journal-link"><BookOpenText size={17}/><span>Les écritures ne sont pas effacées : pour corriger, ouvre le Journal et choisis Annuler.</span><button onClick={()=>switchTab('ledger')}>Journal <ArrowRight size={15}/></button></div>}
   </>}
   {buyerSheet&&<BuyerSheet buyer={buyerSheet==='new'?undefined:buyerSheet} onClose={()=>setBuyerSheet(null)} onSaved={async id=>{await refresh();setBuyerId(id)}}/>}
   <div className="p5-footer"><FileText size={15}/> Les rapports imprimables sont disponibles dans Bilans.</div>

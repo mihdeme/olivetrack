@@ -64,7 +64,7 @@ export function WorkerStatusSheet({worker,day,attendance,individual,groups,locke
  async function submit(e:FormEvent){
   e.preventDefault()
   if(!changed||invalid||pending||impossible)return
-  if(locked){setError('Cette récolte collective est déjà comptabilisée. Il faut d’abord corriger les sacs de ce groupe dans Gains.');return}
+  if(locked){setError('Cette récolte collective est déjà comptabilisée. Il faut d’abord corriger les sacs de ce groupe dans Production.');return}
   const delta=projected===null?-previous:projected-previous
   const message = [
    `Changer le statut de ${worker.full_name} pour le ${day.work_date} ?`,
@@ -117,7 +117,7 @@ export function WorkerStatusSheet({worker,day,attendance,individual,groups,locke
     </label>}
     {projected!==null&&<div className="field-sheet-preview"><span>Nouveau gain individuel</span><strong>{money(projected)}</strong></div>}
     {initial==='group'&&<div className="field-status-note"><ArrowRightLeft size={17}/> La rémunération collective dépend des sacs du groupe et de tous ses membres. Le montant sera recalculé lors de sa saisie.</div>}
-    {locked&&<div className="field-status-locked"><LockKeyhole size={18}/><span>Récolte collective déjà enregistrée : corrige d’abord les sacs de ce groupe dans l’onglet Gains pour libérer la modification.</span></div>}
+    {locked&&<div className="field-status-locked"><LockKeyhole size={18}/><span>Récolte collective déjà enregistrée : corrige d’abord les sacs de ce groupe dans l’onglet Production pour libérer la modification.</span></div>}
     {individual&&<p className="field-status-note">Gain actuel : {money(individual.amount_cents)}. Le changement remplace ce gain, sans toucher aux versements déjà enregistrés.</p>}
     {sackDelta!==0&&extra!==undefined&&<div className="stock-reclass"><label><input type="checkbox" checked={preserve} onChange={e=>setPreserve(e.target.checked)} disabled={pending}/> Conserver la production physique du jour</label><span>{preserve?impossible?'Pas assez de sacs supplémentaires pour ce reclassement. Décochez uniquement si la production physique doit réellement changer.':`Production supplémentaire : ${extra?.sacks??0} → ${nextExtra} sacs.`:`La production physique changera de ${sackDelta>0?'+':''}${sackDelta} sacs.`}</span></div>}
     {error&&<p className="data-error" role="alert">{error}</p>}

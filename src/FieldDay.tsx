@@ -25,7 +25,8 @@ function message(e:unknown){return e instanceof Error?e.message:'Une erreur est 
 function formatDate(s:string){return new Date(s+'T12:00:00').toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})}
 
 export function FieldDay({initialTab='pointage'}:{initialTab?:Tab}={}){
- const [date,setDate]=useState(localDate)
+ const [date,setDate]=useState(()=>{try{return sessionStorage.getItem('ot-day')||localDate()}catch{return localDate()}})
+ useEffect(()=>{try{sessionStorage.setItem('ot-day',date)}catch{/* stockage facultatif */}},[date])
  const [day,setDay]=useState<WorkDay|null>(null)
  const [workers,setWorkers]=useState<Worker[]>([])
  const [groups,setGroups]=useState<HarvestGroup[]>([])
@@ -40,6 +41,7 @@ export function FieldDay({initialTab='pointage'}:{initialTab?:Tab}={}){
  const [selectMode,setSelectMode]=useState(false)
  const [groupName,setGroupName]=useState('')
  const [editing,setEditing]=useState<Worker|null>(null)
+ const [undoPresence,setUndoPresence]=useState<{dayId:string;workerId:string;name:string}|null>(null)
  const [busy,setBusy]=useState(false)
  const [loading,setLoading]=useState(true)
  const [dayReady,setDayReady]=useState(false)
@@ -56,9 +58,9 @@ export function FieldDay({initialTab='pointage'}:{initialTab?:Tab}={}){
   }catch(e){if(version===refreshVersion.current){setDay(null);setAttendance([]);setGroups([]);setHarvests([]);setIndividual([]);setExtra(null);setError(message(e))}}finally{if(version===refreshVersion.current)setLoading(false)}
  },[date])
  useEffect(()=>{void refresh()},[refresh])
- useEffect(()=>{setSelected([]);setSelectMode(false);setSearch('');setFilter('all');setEditing(null)},[date])
+ useEffect(()=>{setSelected([]);setSelectMode(false);setSearch('');setFilter('all');setEditing(null);setUndoPresence(null)},[date])
  async function perform(task:()=>Promise<void>){
-  setBusy(true);setError('')
+  setBusy(true);setError('');setUndoPresence(null)
   try{await task();await refresh();setSelected([])}
   catch(e){setError(message(e))}
   finally{setBusy(false)}
@@ -85,6 +87,7 @@ export function FieldDay({initialTab='pointage'}:{initialTab?:Tab}={}){
   await perform(async()=>{
    const target=day??await ensureDay(date)
    await bulkAttendance({dayId:target.id,workerIds:[workerId],action:isPresent?'absent':'present'})
+   if(!isPresent)setUndoPresence({dayId:target.id,workerId,name:workers.find(w=>w.id===workerId)?.full_name??'Ouvrier'})
   })
  }
  async function bulk(action:'present'|'absent'|'assign',groupId:string|null=null){
@@ -112,7 +115,7 @@ export function FieldDay({initialTab='pointage'}:{initialTab?:Tab}={}){
  const individualRows=attendance.filter(a=>!a.group_id).map(a=>({worker:workers.find(w=>w.id===a.worker_id),pay:individual.find(x=>x.worker_id===a.worker_id)})).filter((x):x is {worker:Worker,pay:IndividualCompensation|undefined}=>Boolean(x.worker))
  return <div className="field-day">
   <section className="field-hero">
-   <div className="field-hero-top"><span className="field-kicker">CARNET DE CAMPAGNE / JOURNÉE</span><span className="field-status"><span/> En direct</span></div>
+   <div className="field-hero-top"><span className="field-kicker">CARNET DE CAMPAGNE / JOURNÉE</span><span className="field-status"><span/> {loading?'Chargement':dayReady?'À jour':'Non synchronisé'}</span></div>
    <div className="field-date-row"><button className="field-icon on-dark" disabled={busy||loading||Boolean(editing)} onClick={()=>setDate(d=>adjacentDate(d,-1))} aria-label="Jour précédent"><ArrowLeft size={20}/></button>
      <label className="field-date-label"><CalendarDays size={17}/><input aria-label="Date de récolte" type="date" disabled={busy||loading||Boolean(editing)} value={date} onChange={e=>e.target.value&&setDate(e.target.value)}/></label>
      <button className="field-icon on-dark" disabled={busy||loading||Boolean(editing)} onClick={()=>setDate(d=>adjacentDate(d,1))} aria-label="Jour suivant"><ArrowRight size={20}/></button></div>
@@ -128,6 +131,7 @@ export function FieldDay({initialTab='pointage'}:{initialTab?:Tab}={}){
   {loading?<div className="field-empty">Synchronisation des données…</div>:!dayReady?<div className="field-empty"><button type="button" className="field-quiet-button" onClick={()=>void refresh()}>Réessayer la synchronisation</button></div>:tab==='pointage'?<section className="field-panel">
    <div className="field-heading"><div><span className="field-kicker">ÉQUIPE DU JOUR</span><h3>Pointage rapide</h3></div><button className="field-quiet-button" onClick={()=>{setSelectMode(v=>!v);setSelected([])}}>{selectMode?'Terminer':'Sélection multiple'}</button></div>
    <button className="field-quiet-button v2-copy" disabled={busy||loading} onClick={()=>void copyPrevious()}>Reprendre les présents de la veille</button>
+   {undoPresence&&<div className="v2-notice" role="status"><span>{undoPresence.name} marqué présent</span><button disabled={busy||loading} onClick={()=>void perform(()=>bulkAttendance({dayId:undoPresence.dayId,workerIds:[undoPresence.workerId],action:"absent"}))}>Annuler</button></div>}
    <div className="field-search"><Search size={19}/><input type="search" placeholder="Rechercher parmi les ouvriers…" value={search} onChange={e=>setSearch(e.target.value)} aria-label="Rechercher un ouvrier"/><span>{visible.length}</span></div>
    <div className="field-filters">{([{id:'all',label:'Tous'},{id:'present',label:'Présents'},{id:'absent',label:'Absents'},{id:'unassigned',label:'À affecter'}] as const).map(f=><button key={f.id} onClick={()=>setFilter(f.id)} className={filter===f.id?'active':''}>{f.label}</button>)}</div>
    {selectMode&&<div className="field-bulk-line"><button onClick={()=>setSelected(visible.map(w=>w.id))}>Tout sélectionner ({visible.length})</button><button onClick={()=>setSelected([])}>Effacer</button></div>}
@@ -137,8 +141,8 @@ export function FieldDay({initialTab='pointage'}:{initialTab?:Tab}={}){
     const hasPay=individual.some(x=>x.worker_id===w.id)
     return <div className="field-person" key={w.id}>
       <span className="field-avatar">{w.full_name.slice(0,1).toUpperCase()}</span>
-      <button type="button" className="field-person-name field-person-edit" aria-label={'Modifier le statut de '+w.full_name} onClick={()=>setEditing(w)}><strong>{w.full_name}</strong><small>{!row?'Absent':group?.name??(hasPay?'Rémunération individuelle':'Présent · sans groupe')}</small></button>
-      {!selectMode&&<button type="button" className="field-edit-icon" aria-label={'Changer la rémunération ou le groupe de '+w.full_name} onClick={()=>setEditing(w)}><Pencil size={15}/></button>}
+      <button type="button" className="field-person-name field-person-edit" aria-label={'Modifier le statut de '+w.full_name} disabled={!day||busy||loading} onClick={()=>setEditing(w)}><strong>{w.full_name}</strong><small>{!row?'Absent':group?.name??(hasPay?'Rémunération individuelle':'Présent · sans groupe')}</small></button>
+      {!selectMode&&<button type="button" className="field-edit-icon" aria-label={'Changer la rémunération ou le groupe de '+w.full_name} disabled={!day||busy||loading} onClick={()=>setEditing(w)}><Pencil size={15}/></button>}
       {selectMode?<input type="checkbox" aria-label={'Sélectionner '+w.full_name} checked={selected.includes(w.id)} onChange={e=>setSelected(ids=>e.target.checked?[...ids,w.id]:ids.filter(id=>id!==w.id))}/>:
       <button disabled={busy} className={row?'field-present active':'field-present'} aria-label={(row?'Marquer absent : ':'Marquer présent : ')+w.full_name} onClick={()=>void changePresence(w.id)}>{row?<Check size={18}/>:<Plus size={18}/>}</button>}
     </div>

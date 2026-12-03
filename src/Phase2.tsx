@@ -82,18 +82,18 @@ export function WorkerRegister({initialView='register',startNew=false}:{initialV
     <div className="mini-summary"><span><strong>{workers.filter(w => w.is_active).length}</strong> actifs</span><span><strong>{workers.filter(w => !w.is_active).length}</strong> archivés</span></div>
     {error && <p className="data-error" role="alert">{error}</p>}
     <label className="field-search field-worker-search"><Search size={18}/><input type="search" placeholder="Chercher un ouvrier…" aria-label="Rechercher un ouvrier" value={search} onChange={e=>setSearch(e.target.value)}/><span>{visible.length}</span></label>
-    {editing && <div className="field-sheet-layer" role="presentation" onClick={()=>setEditing(null)}><div className="field-sheet" role="dialog" aria-modal="true" aria-label="Fiche ouvrier" onClick={e=>e.stopPropagation()}><div className="field-sheet-handle"/><form className="editor" onSubmit={submit}>
+    {editing && <div className="field-sheet-layer" role="presentation" onClick={()=>!busy&&setEditing(null)}><div className="field-sheet" role="dialog" aria-modal="true" aria-label="Fiche ouvrier" onClick={e=>e.stopPropagation()}><div className="field-sheet-handle"/><form className="editor" onSubmit={submit}>
       <h3>{editing === 'new' ? 'Nouvel ouvrier' : 'Modifier la fiche'}</h3>
       <label htmlFor="worker-name">Nom et prénom *</label><input id="worker-name" required minLength={2} maxLength={120} value={form.full_name} onChange={e => setForm(f => ({ ...f, full_name: e.target.value }))} placeholder="Ex. Ahmed Benali"/>
       <label htmlFor="worker-phone">Téléphone (facultatif)</label><input id="worker-phone" type="tel" maxLength={40} value={form.phone} onChange={e => setForm(f => ({ ...f, phone: e.target.value }))} placeholder="06..."/>
       <label htmlFor="worker-notes">Remarques (facultatives)</label><textarea id="worker-notes" maxLength={500} rows={2} value={form.notes} onChange={e => setForm(f => ({ ...f, notes: e.target.value }))} placeholder="Détails utiles"/>
-      <div className="editor-buttons"><button type="button" className="text-action" onClick={() => setEditing(null)}>Annuler</button><button className="small-action" disabled={busy} type="submit"><Save size={16}/> Enregistrer</button></div>
+      <div className="editor-buttons"><button type="button" className="text-action" disabled={busy} onClick={() => setEditing(null)}>Annuler</button><button className="small-action" disabled={busy} type="submit"><Save size={16}/> Enregistrer</button></div>
     </form></div></div>}
     <label className="simple-toggle"><input type="checkbox" checked={showArchived} onChange={e => setShowArchived(e.target.checked)}/> Afficher les ouvriers archivés</label>
     {loading ? <p className="quiet">Chargement…</p> : visible.length === 0 ? <div className="muted-panel">Aucun résultat. Ajoute un ouvrier ou modifie la recherche.</div> : <div className="work-list">
       {visible.map(worker => <div className="work-row" key={worker.id}>
         <span className="circle-initial">{worker.full_name.slice(0,1).toUpperCase()}</span>
-        <div className="work-person"><strong>{worker.full_name}</strong><small>{worker.is_active ? (worker.phone || 'Ouvrier actif') : 'Archivé · historique conservé'}</small></div>
+        <div className="work-person"><button className="v2-name" type="button" onClick={()=>beginEdit(worker)}>{worker.full_name}</button><small>{worker.is_active ? (worker.phone || 'Ouvrier actif') : 'Archivé · historique conservé'}</small></div>
         <button className="icon-action" aria-label={`Modifier ${worker.full_name}`} title="Modifier" onClick={() => beginEdit(worker)}><Pencil size={17}/></button>
         <button disabled={busy} className="icon-action" aria-label={worker.is_active ? 'Archiver' : 'Réactiver'} title={worker.is_active ? 'Archiver' : 'Réactiver'} onClick={() => void setActive(worker, !worker.is_active)}>{worker.is_active ? <Archive size={17}/> : <RotateCcw size={17}/>}</button>
       </div>)}

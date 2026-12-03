@@ -66,7 +66,7 @@ function GroupRecord({ group, members, harvest, earnings, extra, onSaved } : {
           return <div className="harvest-worker-row" key={row.worker_id}><span>{worker?.full_name ?? 'Ouvrier enregistré'}</span><strong>{money(row.amount_cents)}</strong></div>
         })}
       </div>
-      <div className="locked-note"><LockKeyhole size={15}/> Pour changer les membres, mets les sacs à zéro en conservant la production physique par reclassement, puis réaffecte les sacs au groupe.</div>
+      <div className="locked-note"><LockKeyhole size={15}/> Pour changer les membres, mets les sacs à zéro en cochant « Conserver les sacs physiques », puis réaffecte les sacs au groupe.</div>
     </div>}
   </div>
 }

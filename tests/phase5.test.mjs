@@ -42,7 +42,7 @@ test('Operating expenses exclude salaries, with explicit categories and cash met
  assert.match(ui,/Ce n’est pas le solde physique des espèces/)
 })
 test('Phase 5 UI supports buyers, deliveries, receipts, expenses and correction journal',()=>{
- assert.match(app,/<Phase5\/>/)
+ assert.match(app,/<Phase5[^>]*initialSection=/)
  for(const term of ['listBuyers','listLedger','createEntry','reverseEntry','Encaissements','Dépenses','Pesées & ventes','Journal','Acheteurs'])
   assert.match(ui,new RegExp(term))
  assert.match(ui,/type="date"/)

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { Banknote, BookOpenText, CalendarDays, CheckCircle2, RotateCcw, ShieldAlert } from 'lucide-react'
+import {ActionDialog} from './ActionDialog'
 import type { Worker } from './phase2-data'
 import { money } from './phase3-data'
 import { parsePaymentCents, paymentLabels, readPayroll, recordPayment, reversePayment, summarizeWorker, type PaymentKind, type WorkerPayment, type WorkerEarning } from './phase4-data'
@@ -20,6 +21,8 @@ export function WorkerPayroll({ workers }: { workers:Worker[] }) {
   const [payments,setPayments] = useState<WorkerPayment[]>([])
   const [earnings,setEarnings] = useState<WorkerEarning[]>([])
   const [selected,setSelected] = useState('')
+  const [search,setSearch]=useState('')
+  const [cancel,setCancel]=useState<WorkerPayment|null>(null)
   const [date,setDate] = useState(todayLocal)
   const [amount,setAmount] = useState('')
   const [kind,setKind] = useState<Exclude<PaymentKind,'reversal'>>('weekly')
@@ -81,25 +84,17 @@ export function WorkerPayroll({ workers }: { workers:Worker[] }) {
     } catch(e){setError(errorText(e))}
     finally{setBusy(false)}
   }
-  async function cancelPayment(p:WorkerPayment){
-    if(busy || uncertain || loading || loadFailed || p.kind==='reversal' || alreadyReversed.has(p.id))return
-    const why=window.prompt('Motif de l’annulation (obligatoire)', 'Erreur de saisie')?.trim()
-    if(!why)return
-    if(!window.confirm(`Annuler comptablement le versement de ${money(p.amount_cents)} du ${p.payment_date} ? L'écriture d'origine restera dans l'historique.`))return
+  async function cancelPayment(p:WorkerPayment,why:string){
+    if(busy || uncertain || loading || loadFailed || p.kind==='reversal' || alreadyReversed.has(p.id))throw Error('Ce paiement ne peut pas être annulé.')
     setBusy(true);setError('');setSuccess('')
-    try {
-      await reversePayment({paymentId:p.id,note:why,requestId:crypto.randomUUID()})
-      await refresh()
-      setSuccess('Contrepassation ajoutée : le paiement original reste visible.')
-    }catch(e){setError(errorText(e))}
-    finally{setBusy(false)}
+    try{await reversePayment({paymentId:p.id,note:why,requestId:crypto.randomUUID()});await refresh();setSuccess('Paiement annulé. L’historique est conservé.')}finally{setBusy(false)}
   }
   function payFullBalance() {
     if(stats.due<=0)return
     setAmount((stats.due/100).toFixed(2))
     clearRequest()
   }
-  return <section className="payroll">
+  return <section className="payroll">{cancel&&<ActionDialog title="Annuler le paiement" detail={money(cancel.amount_cents)+" · "+cancel.payment_date+". Le montant sera retiré des paiements nets, sans effacer l’historique."} reason danger onClose={()=>setCancel(null)} onConfirm={why=>cancelPayment(cancel,why)}/>}
     <div className="section-bar"><div><h2><Banknote size={20}/> Avances et paiements</h2><p>Journal des décaissements réels. Les gains acquis restent conservés séparément.</p></div></div>
     <div className="payroll-metrics">
       <div><span>Gagné</span><strong>{loading||loadFailed?'—':money(totals.earned)}</strong></div>
@@ -113,9 +108,9 @@ export function WorkerPayroll({ workers }: { workers:Worker[] }) {
       <section className="payroll-worker-choices">
         <h3>Soldes par ouvrier</h3>
         <p>Sélectionne une personne pour enregistrer son versement. Les ouvriers archivés restent dans l'historique.</p>
-        <div className="payroll-worker-grid">{workers.map(w => {
+        <label className="field-search"><input type="search" aria-label="Rechercher un ouvrier à payer" placeholder="Rechercher un ouvrier" value={search} onChange={e=>setSearch(e.target.value)}/></label><div className="payroll-worker-grid">{workers.filter(w=>w.full_name.toLocaleLowerCase("fr").includes(search.toLocaleLowerCase("fr"))).map(w => {
           const ws = summarizeWorker(w.id,earnings,payments)
-          return <button type="button" key={w.id} className={selected===w.id?'chosen':''} onClick={()=>{setSelected(w.id);clearRequest()}}>
+          return <button type="button" key={w.id} disabled={busy||uncertain} className={selected===w.id?'chosen':''} onClick={()=>{setSelected(w.id);clearRequest()}}>
             <span>{w.full_name}{!w.is_active?' (archivé)':''}</span>
             <strong className={ws.due<0?'payroll-negative':''}>{money(ws.due)}</strong>
           </button>
@@ -124,7 +119,7 @@ export function WorkerPayroll({ workers }: { workers:Worker[] }) {
       <section className="editor payroll-editor">
         <h3>Enregistrer un versement</h3>
         <label htmlFor="pay-worker">Ouvrier</label>
-        <select id="pay-worker" value={selected} onChange={e=>{setSelected(e.target.value);clearRequest()}}>
+        <select id="pay-worker" disabled={busy||uncertain} value={selected} onChange={e=>{setSelected(e.target.value);clearRequest()}}>
           {workers.map(w=><option key={w.id} value={w.id}>{w.full_name}{w.is_active?'':' (archivé)'}</option>)}
         </select>
         <div className="payroll-balance">
@@ -135,13 +130,13 @@ export function WorkerPayroll({ workers }: { workers:Worker[] }) {
         {uncertain&&<div className="muted-panel"><p>Versement à confirmer. Le bouton renvoie exactement le paiement initial, sans créer un nouveau paiement. Vérifie l’historique avant tout abandon.</p><button type="button" disabled={busy} onClick={async()=>{if(!window.confirm('Abandonner la tentative ? Le paiement a peut-être déjà été enregistré. Vérifie son historique avant de ressaisir.'))return;pendingPayment.current=null;setUncertain(false);clearRequest();setAmount('');await refresh()}}>Abandonner et actualiser</button></div>}
         <form onSubmit={submit} className="payroll-form">
           <label htmlFor="pay-kind">Type de versement</label>
-          <select id="pay-kind" value={kind} onChange={e=>{setKind(e.target.value as Exclude<PaymentKind,'reversal'>);clearRequest()}}>{kinds.map(x=><option key={x.value} value={x.value}>{x.label}</option>)}</select>
+          <select id="pay-kind" disabled={busy||uncertain} value={kind} onChange={e=>{setKind(e.target.value as Exclude<PaymentKind,'reversal'>);clearRequest()}}>{kinds.map(x=><option key={x.value} value={x.value}>{x.label}</option>)}</select>
           <label htmlFor="pay-date">Date réelle du versement</label>
-          <input id="pay-date" type="date" required value={date} onChange={e=>{setDate(e.target.value);clearRequest()}} />
+          <input id="pay-date" disabled={busy||uncertain} type="date" required value={date} onChange={e=>{setDate(e.target.value);clearRequest()}} />
           <label htmlFor="pay-amount">Montant versé (DH)</label>
-          <div className="payroll-amount"><input id="pay-amount" inputMode="decimal" required value={amount} onChange={e=>{setAmount(e.target.value);clearRequest()}} placeholder="Ex. 150,00"/><button type="button" className="text-action" disabled={stats.due<=0} onClick={payFullBalance}>Solde entier</button></div>
+          <div className="payroll-amount"><input id="pay-amount" disabled={busy||uncertain} inputMode="decimal" required value={amount} onChange={e=>{setAmount(e.target.value);clearRequest()}} placeholder="Ex. 150,00"/><button type="button" className="text-action" disabled={busy||uncertain||stats.due<=0} onClick={payFullBalance}>Solde entier</button></div>
           <label htmlFor="pay-note">Note facultative</label>
-          <textarea id="pay-note" rows={2} maxLength={400} value={note} onChange={e=>{setNote(e.target.value);clearRequest()}} placeholder="Ex. versement en espèces"/>
+          <textarea id="pay-note" disabled={busy||uncertain} rows={2} maxLength={400} value={note} onChange={e=>{setNote(e.target.value);clearRequest()}} placeholder="Ex. versement en espèces"/>
           <button disabled={busy || (!uncertain&&(!inputCents || !selected))} formNoValidate={uncertain} type="submit" className="small-action payroll-save"><Banknote size={17}/> {uncertain?'Réessayer le même paiement':'Confirmer le paiement réel'}</button>
         </form>
         {kind==='final' && <p className="quiet"><ShieldAlert size={15}/> Le solde de départ est un type de paiement. Archive séparément l'ouvrier dans le registre après son départ.</p>}
@@ -160,7 +155,7 @@ export function WorkerPayroll({ workers }: { workers:Worker[] }) {
             {alreadyReversed.has(p.id) && <small className="payroll-cancelled">Annulé par contrepassation</small>}
           </div>
           <div className="payroll-row-right"><strong className={p.amount_cents<0?'payroll-negative':''}>{p.amount_cents<0?'− ':''}{money(Math.abs(p.amount_cents))}</strong>
-            {p.kind!=='reversal'&&!alreadyReversed.has(p.id)&&<button type="button" className="payroll-reverse" disabled={busy} onClick={()=>void cancelPayment(p)}><RotateCcw size={13}/> Annuler</button>}
+            {p.kind!=='reversal'&&!alreadyReversed.has(p.id)&&<button type="button" className="payroll-reverse" disabled={busy} onClick={()=>setCancel(p)}><RotateCcw size={13}/> Annuler</button>}
           </div>
         </div>)}</div>}
       </section>

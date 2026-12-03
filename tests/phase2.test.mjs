@@ -33,8 +33,8 @@ test('Worker history survives archived status, no delete-worker API', () => {
   assert.doesNotMatch(data,/\.from\('workers'\)\.delete\(/)
 })
 test('UI shows real Supabase data and explicitly wires phase 2 screens', () => {
-  assert.match(app,/<FieldDay initialTab=/)
-  assert.match(app,/<WorkerRegister\/>/)
+  assert.match(app,/<FieldDay[^>]*initialTab=/)
+  assert.match(app,/<WorkerRegister[^>]*initialView=/)
   assert.match(data,/from\('workers'\)/)
   assert.match(data,/from\('attendances'\)/)
   assert.match(ui,/type="date"/)
