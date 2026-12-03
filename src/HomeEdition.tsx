@@ -26,13 +26,13 @@ export function HomeEdition({onNavigate,onStock}:{onNavigate:(screen:'recolte'|'
  const f=stats?.finance,s=stats?.stock
  const reliable=s?.enabled&&s.unknown_deliveries===0
  return <div className="field-home">
-  <div className="field-home-intro home-intro"><div><span className="field-kicker">VUE D’ENSEMBLE</span><h2>Aujourd’hui</h2></div><button type="button" className="field-icon" aria-label="Actualiser les indicateurs" onClick={()=>setRevision(n=>n+1)}><RefreshCw size={18}/></button></div>
-  <div className="field-home-cta"><span className="field-kicker">ACTIONS RAPIDES</span>
+  <div className="field-home-intro home-intro"><div><h1>Campagne oléicole</h1><p className="ot-subtitle">Vue d’ensemble</p></div><button type="button" className="field-icon" aria-label="Actualiser les indicateurs" onClick={()=>setRevision(n=>n+1)}><RefreshCw size={18}/></button></div>
+  <div className="field-home-cta"><h2 className="ot-section-label">Actions rapides</h2>
    <button onClick={()=>onNavigate('recolte','pointage')}><span><ClipboardCheck size={19}/> Pointer l’équipe</span><ArrowRight size={18}/></button>
    <button onClick={()=>onNavigate('ouvriers','payroll')}><span><UsersRound size={19}/> Paie ou avance</span><ArrowRight size={18}/></button>
    <button onClick={()=>onNavigate('caisse','sale')}><span><Wallet size={19}/> Enregistrer une livraison</span><ArrowRight size={18}/></button>
    <button onClick={()=>onNavigate('recolte','gains')}><span><Package size={19}/> Saisir la récolte</span><ArrowRight size={18}/></button>
-   <button onClick={()=>onNavigate('bilans')}><span><Printer size={19}/> Bilans et rapports PDF</span><ArrowRight size={18}/></button>
+   <button className="ot-report-link" onClick={()=>onNavigate('bilans')}><span><Printer size={19}/> Bilans et rapports PDF</span><ArrowRight size={18}/></button>
   </div>
   {error?<div className="field-empty"><p className="data-error">{error}</p><button className="field-quiet-button" onClick={()=>setRevision(n=>n+1)}>Réessayer</button></div>:!stats||!f||!s?<div className="field-empty">Chargement des indicateurs…</div>:<>
    <section className="home-stock">
@@ -42,7 +42,7 @@ export function HomeEdition({onNavigate,onStock}:{onNavigate:(screen:'recolte'|'
     <div className="home-stock-grid"><div><span>Récoltés</span><b>{s.harvested_sacks}</b></div><div><span>Livrés nets</span><b>{s.delivered_sacks}</b></div><div><span>Ajustements</span><b>{s.adjusted_sacks}</b></div></div>
     <button onClick={onStock}>Voir le stock <ArrowRight size={17}/></button>
    </section>
-   <section className="home-finance">
+   <section className="home-finance ot-summary-finance">
     <div className="home-section-title"><span className="field-kicker">TRÉSORERIE</span><small>Toutes écritures enregistrées</small></div>
     <div className="home-flow"><span>Flux financier net</span><strong>{money(f.cashFlow)}</strong><small>Encaissements moins dépenses payées</small></div>
     <div className="home-fin-grid"><div><span>Total des ventes</span><strong>{money(f.sold)}</strong></div><div><span>Encaissements</span><strong>{money(f.received)}</strong></div><div><span>Dépenses payées</span><strong>{money(f.totalExpenses)}</strong></div><div><span>Reste à encaisser (net)</span><strong>{money(f.buyerBalance)}</strong></div></div>

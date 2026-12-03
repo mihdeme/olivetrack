@@ -90,11 +90,11 @@ export function Workspace({ user, onLogout }: { user: User; onLogout: () => void
   const navigate=(screen:Screen,sub?:string)=>{const next={screen,sub};const hash=routeHash(next);if(window.location.hash!==hash)window.location.hash=hash;setRoute(next);setQuick(false);window.scrollTo(0,0)}
   const screen=route.screen
   const current = descriptions[screen]
-  return <div className="app-shell v2">
-    <header className="topbar"><Brand /><button className="logout" onClick={onLogout} aria-label="Se déconnecter"><LogOut size={18}/></button></header>
+  return <div className="app-shell v2" data-screen={screen}>
+    <header className="topbar"><Brand /><div className="ot-header-actions"><button type="button" className="ot-add" aria-label="Nouvelle opération" onClick={()=>setQuick(true)}>＋ Ajouter</button><button className="logout" onClick={onLogout} aria-label="Se déconnecter"><LogOut size={18}/></button></div></header>
     <main className="content">
       
-      <h1>{current.heading}</h1>
+      {screen!=='accueil'&&<h1>{screen==='recolte'?'Récolte':current.heading}</h1>}
       
       {screen === 'accueil' && <HomeEdition onNavigate={navigate} onStock={()=>navigate('recolte','stock')}/>}
       {screen === 'ouvriers' && <WorkerRegister key={routeHash(route)} initialView={route.sub==='payroll'?'payroll':'register'} startNew={route.sub==='new'}/>}
@@ -103,7 +103,6 @@ export function Workspace({ user, onLogout }: { user: User; onLogout: () => void
       {screen === 'bilans' && <Reports/>}
       <p className="signed-in">Session ouverte : {user.email}</p>
     </main>
-    <button className="v2-fab" aria-label="Nouvelle opération" onClick={()=>setQuick(true)}>＋ Ajouter</button>
     {quick&&<QuickActions onClose={()=>setQuick(false)} onChoose={navigate}/>}
     <nav className="bottom-nav" aria-label="Navigation principale">{tabs.map(tab => { const Icon=tab.icon; return <button key={tab.id} onClick={() => navigate(tab.id)} aria-current={screen === tab.id ? 'page' : undefined} className={screen === tab.id ? 'active' : ''}><Icon size={21}/><span>{tab.label}</span></button> })}</nav>
   </div>

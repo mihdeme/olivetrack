@@ -37,6 +37,7 @@ async function setup(browser,width=390){
  await page.addInitScript(()=>{sessionStorage.setItem('ot-day','2026-11-04');window.print=()=>{window.__printed=(window.__printed||0)+1}})
  return {context,page,calls,errors}
 }
+async function firstRosterRows(page,minimum=3){const visible=await page.locator('.field-person').evaluateAll(rows=>{const nav=document.querySelector('.bottom-nav').getBoundingClientRect();const header=document.querySelector('.topbar').getBoundingClientRect();return rows.filter(r=>{const b=r.getBoundingClientRect();return b.top>=header.bottom&&b.bottom<=nav.top}).length});assert.ok(visible>=minimum,'Only '+visible+' complete worker rows visible; expected '+minimum)}
 async function noOverflow(page){const sizes=await page.evaluate(()=>({width:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth}));assert.ok(sizes.scroll<=sizes.width+1,JSON.stringify(sizes))}
 async function geometry(page){const bad=await page.locator('.report-page').evaluateAll(pages=>pages.map((p,i)=>{const f=p.querySelector('.report-footer').getBoundingClientRect(),t=(p.querySelector('.report-notes')||p.querySelector('.report-table')).getBoundingClientRect();return {i,gap:f.top-t.bottom,page:p.getBoundingClientRect().height,table:p.querySelector('.report-table').getBoundingClientRect().height,width:p.getBoundingClientRect().width}}).filter(x=>x.gap<4));assert.deepEqual(bad,[],'Report body overlaps footer')}
 for(const [name,engine] of [['chromium',chromium],['webkit',webkit]]){
@@ -49,7 +50,7 @@ for(const [name,engine] of [['chromium',chromium],['webkit',webkit]]){
   await wait(page.getByRole('button',{name:'Modifier le statut de Ouvrier 001 Atlas'}));await noOverflow(page)
   await page.getByRole('searchbox',{name:'Rechercher un ouvrier'}).fill('090');assert.equal(await page.locator('.field-person').count(),1);await page.getByRole('searchbox',{name:'Rechercher un ouvrier'}).fill('')
   assert.equal(await page.locator('.field-person').count(),90)
-  await page.screenshot({path:out+'/'+name+'-roster.png'})
+  await firstRosterRows(page);await page.screenshot({path:out+'/'+name+'-roster.png'})
   await page.goBack();await wait(page.getByRole('button',{name:'Pointer l’équipe'}))
   await page.getByRole('button',{name:'Paie ou avance'}).click();await wait(page.getByRole('searchbox',{name:'Rechercher un ouvrier à payer'}));await page.getByRole('searchbox',{name:'Rechercher un ouvrier à payer'}).fill('090');assert.equal(await page.locator('.payroll-worker-grid button').count(),1)
   await page.locator('.payroll-worker-grid button').click();await wait(page.getByText('Historique de '+workers[89].full_name));await page.getByRole('button',{name:'Annuler',exact:true}).click();await wait(page.getByRole('dialog',{name:'Annuler le paiement'}));await page.getByRole('button',{name:'Confirmer',exact:true}).click()
@@ -71,5 +72,6 @@ for(const [name,engine] of [['chromium',chromium],['webkit',webkit]]){
    console.log(name,id,'report OK')
   }
   assert.deepEqual(errors,[]);await context.close()
+  const compact=await setup(browser,320);await compact.page.goto(origin+'#/accueil');await wait(compact.page.getByRole('button',{name:'Pointer l’équipe'}));await noOverflow(compact.page);await compact.page.getByRole('button',{name:'Pointer l’équipe'}).click();await wait(compact.page.getByRole('button',{name:'Modifier le statut de Ouvrier 001 Atlas'}));await noOverflow(compact.page);await firstRosterRows(compact.page,2);await compact.page.screenshot({path:out+'/'+name+'-roster-320.png'});assert.deepEqual(compact.errors,[]);await compact.context.close()
  }finally{await browser.close()}
 }
