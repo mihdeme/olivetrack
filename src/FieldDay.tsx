@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
-import { ArrowLeft, ArrowRight, CalendarDays, Check, CheckCheck, CircleDollarSign, Clock3, Layers3, Pencil, Plus, Search, Sprout, UsersRound } from 'lucide-react'
-import { listWorkers, getDay, ensureDay, listGroups, listAttendance, createGroup, type Worker, type WorkDay, type HarvestGroup, type Attendance } from './phase2-data'
+import { ArrowLeft, ArrowRight, CalendarDays, Check, CheckCheck, CircleDollarSign, Clock3, Trash2, Layers3, Pencil, Plus, Search, Sprout, UsersRound } from 'lucide-react'
+import { listWorkers, getDay, ensureDay, listGroups, listAttendance, createGroup, renameGroup, deleteEmptyGroup, type Worker, type WorkDay, type HarvestGroup, type Attendance } from './phase2-data'
 import { bulkAttendance, listIndividualCompensations, type IndividualCompensation } from './phase45-data'
 import { HarvestAccounting } from './Phase3'
 import { money } from './phase3-data'
@@ -70,7 +70,7 @@ export function FieldDay({initialTab='pointage'}:{initialTab?:Tab}={}){
   if(search&&!w.full_name.toLocaleLowerCase('fr').includes(search.toLocaleLowerCase('fr')))return false
   if(filter==='present'&&!presentIds.has(w.id))return false
   if(filter==='absent'&&presentIds.has(w.id))return false
-  if(filter==='unassigned'&&(!presentIds.has(w.id)||groupedIds.has(w.id)))return false
+  if(filter==='unassigned'&&(!presentIds.has(w.id)||groupedIds.has(w.id)||individual.some(p=>p.worker_id===w.id)))return false
   return true
  })
  async function changePresence(workerId:string){
@@ -97,6 +97,10 @@ export function FieldDay({initialTab='pointage'}:{initialTab?:Tab}={}){
    await bulkAttendance({dayId:target.id,workerIds:ids,action,groupId})
   })
  }
+ async function copyPrevious(){
+  if(busy||loading||!dayReady)return
+  await perform(async()=>{const previous=await getDay(adjacentDate(date,-1));if(!previous)throw Error('Aucune journée enregistrée la veille.');const roster=await listAttendance(previous.id);const ids=roster.map(a=>a.worker_id).filter(id=>workers.some(w=>w.id===id&&w.is_active)&&!presentIds.has(id));if(!ids.length)throw Error('Aucun nouveau présent à reprendre.');if(!window.confirm('Ajouter '+ids.length+' présents de la veille ? Aucun salaire ni sac ne sera copié.'))return;const target=day??await ensureDay(date);await bulkAttendance({dayId:target.id,workerIds:ids,action:'present'})})
+ }
  async function createNewGroup(e:FormEvent){
   e.preventDefault()
   if(!groupName.trim())return
@@ -116,15 +120,16 @@ export function FieldDay({initialTab='pointage'}:{initialTab?:Tab}={}){
    <div className="field-hero-stats"><div><span>Présents</span><strong>{attendance.length}<small> / {activeWorkers.length}</small></strong></div><div><span>Sacs enregistrés</span><strong>{groupSacks+soloSacks+(extra?.sacks??0)}</strong></div><div><span>Gains de la journée</span><strong>{money(earningsTotal)}</strong></div></div>
   </section>
   <nav className="field-segments" aria-label="Opérations de la journée">
-   {([{id:'pointage',label:'Pointage',icon:CheckCheck},{id:'groupes',label:'Groupes',icon:Layers3},{id:'gains',label:'Gains',icon:CircleDollarSign},{id:'stock',label:'Stock',icon:Package}] as const).map(t=>{
+   {([{id:'pointage',label:'Pointage',icon:CheckCheck},{id:'groupes',label:'Groupes',icon:Layers3},{id:'gains',label:'Production',icon:CircleDollarSign},{id:'stock',label:'Stock',icon:Package}] as const).map(t=>{
     const Icon=t.icon;return <button type="button" key={t.id} onClick={()=>{setTab(t.id);setSelected([]);setSelectMode(false)}} className={tab===t.id?'active':''}><Icon size={17}/>{t.label}</button>
    })}
   </nav>
   {error&&<p className="data-error" role="alert">{error}</p>}
   {loading?<div className="field-empty">Synchronisation des données…</div>:!dayReady?<div className="field-empty"><button type="button" className="field-quiet-button" onClick={()=>void refresh()}>Réessayer la synchronisation</button></div>:tab==='pointage'?<section className="field-panel">
    <div className="field-heading"><div><span className="field-kicker">ÉQUIPE DU JOUR</span><h3>Pointage rapide</h3></div><button className="field-quiet-button" onClick={()=>{setSelectMode(v=>!v);setSelected([])}}>{selectMode?'Terminer':'Sélection multiple'}</button></div>
+   <button className="field-quiet-button v2-copy" disabled={busy||loading} onClick={()=>void copyPrevious()}>Reprendre les présents de la veille</button>
    <div className="field-search"><Search size={19}/><input type="search" placeholder="Rechercher parmi les ouvriers…" value={search} onChange={e=>setSearch(e.target.value)} aria-label="Rechercher un ouvrier"/><span>{visible.length}</span></div>
-   <div className="field-filters">{([{id:'all',label:'Tous'},{id:'present',label:'Présents'},{id:'absent',label:'Absents'},{id:'unassigned',label:'Sans groupe'}] as const).map(f=><button key={f.id} onClick={()=>setFilter(f.id)} className={filter===f.id?'active':''}>{f.label}</button>)}</div>
+   <div className="field-filters">{([{id:'all',label:'Tous'},{id:'present',label:'Présents'},{id:'absent',label:'Absents'},{id:'unassigned',label:'À affecter'}] as const).map(f=><button key={f.id} onClick={()=>setFilter(f.id)} className={filter===f.id?'active':''}>{f.label}</button>)}</div>
    {selectMode&&<div className="field-bulk-line"><button onClick={()=>setSelected(visible.map(w=>w.id))}>Tout sélectionner ({visible.length})</button><button onClick={()=>setSelected([])}>Effacer</button></div>}
    <div className="field-roster">{visible.map(w=>{
     const row=attendance.find(a=>a.worker_id===w.id)
@@ -146,6 +151,7 @@ export function FieldDay({initialTab='pointage'}:{initialTab?:Tab}={}){
    <div className="field-group-cards">{groups.map(g=>{
     const members=attendance.filter(a=>a.group_id===g.id)
     return <div className="field-group-card" key={g.id}><div><span className="field-group-icon"><UsersRound size={20}/></span><div><strong>{g.name}</strong><small>{members.length} ouvriers · {harvests.some(h=>h.group_id===g.id)?'Récolte enregistrée':'En cours'}</small></div></div>
+    <div className="v2-group-actions"><button disabled={busy} onClick={()=>{const name=window.prompt('Nouveau nom du groupe',g.name)?.trim();if(name&&name!==g.name)void perform(()=>renameGroup(g.id,name))}}><Pencil size={16}/> Renommer</button><button disabled={busy||members.length>0||harvests.some(h=>h.group_id===g.id)} onClick={()=>{if(window.confirm('Supprimer ce groupe vide ?'))void perform(()=>deleteEmptyGroup(g.id))}}><Trash2 size={16}/> Supprimer</button></div>
     <div className="field-group-members">{members.map(m=><span key={m.id}>{workers.find(w=>w.id===m.worker_id)?.full_name}</span>)}</div></div>
    })}</div>
    {groups.length===0&&<div className="field-empty">Crée ton premier groupe pour cette date.</div>}

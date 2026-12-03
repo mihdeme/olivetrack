@@ -9,6 +9,8 @@ import { Phase5 } from './Phase5'
 import { Reports } from './Reports'
 import './field-edition.css'
 import './mobile-overflow.css'
+import {readRoute,routeHash,type Route} from './navigation'
+import {QuickActions} from './QuickActions'
 
 type Screen = 'accueil' | 'recolte' | 'ouvriers' | 'caisse' | 'bilans'
 const tabs: { id: Screen; label: string; icon: typeof LayoutDashboard }[] = [
@@ -81,24 +83,28 @@ function SignIn({ onLogin }: { onLogin: (u: User) => void }) {
   </main>
 }
 
-function Workspace({ user, onLogout }: { user: User; onLogout: () => void }) {
-  const [screen, setScreen] = useState<Screen>('accueil')
-  const [openStock,setOpenStock]=useState(false)
-  const navigate=(next:Screen)=>{setOpenStock(false);setScreen(next)}
+export function Workspace({ user, onLogout }: { user: User; onLogout: () => void }) {
+  const [route,setRoute]=useState<Route>(readRoute)
+  const [quick,setQuick]=useState(false)
+  useEffect(()=>{const change=()=>{setRoute(readRoute());setQuick(false)};window.addEventListener('hashchange',change);return()=>window.removeEventListener('hashchange',change)},[])
+  const navigate=(screen:Screen,sub?:string)=>{const next={screen,sub};const hash=routeHash(next);if(window.location.hash!==hash)window.location.hash=hash;setRoute(next);setQuick(false);window.scrollTo(0,0)}
+  const screen=route.screen
   const current = descriptions[screen]
-  return <div className="app-shell">
+  return <div className="app-shell v2">
     <header className="topbar"><Brand /><button className="logout" onClick={onLogout} aria-label="Se déconnecter"><LogOut size={18}/></button></header>
     <main className="content">
-      <div className="eyebrow">OLIVETRACK  /  CARNET DE CAMPAGNE</div>
+      
       <h1>{current.heading}</h1>
-      <p className="lead">{current.description}</p>
-      {screen === 'accueil' && <HomeEdition onNavigate={navigate} onStock={()=>{setOpenStock(true);setScreen('recolte')}}/>}
-      {screen === 'ouvriers' && <WorkerRegister/>}
-      {screen === 'recolte' && <FieldDay initialTab={openStock?'stock':'pointage'}/>}
-      {screen === 'caisse' && <Phase5/>}
+      
+      {screen === 'accueil' && <HomeEdition onNavigate={navigate} onStock={()=>navigate('recolte','stock')}/>}
+      {screen === 'ouvriers' && <WorkerRegister key={routeHash(route)} initialView={route.sub==='payroll'?'payroll':'register'} startNew={route.sub==='new'}/>}
+      {screen === 'recolte' && <FieldDay key={routeHash(route)} initialTab={route.sub==='stock'||route.sub==='groupes'||route.sub==='gains'?route.sub:'pointage'}/>}
+      {screen === 'caisse' && <Phase5 key={routeHash(route)} initialSection={route.sub==='sale'||route.sub==='receipt'||route.sub==='expense'?route.sub:'ledger'}/>}
       {screen === 'bilans' && <Reports/>}
       <p className="signed-in">Session ouverte : {user.email}</p>
     </main>
+    <button className="v2-fab" aria-label="Nouvelle opération" onClick={()=>setQuick(true)}>＋ Ajouter</button>
+    {quick&&<QuickActions onClose={()=>setQuick(false)} onChoose={navigate}/>}
     <nav className="bottom-nav" aria-label="Navigation principale">{tabs.map(tab => { const Icon=tab.icon; return <button key={tab.id} onClick={() => navigate(tab.id)} aria-current={screen === tab.id ? 'page' : undefined} className={screen === tab.id ? 'active' : ''}><Icon size={21}/><span>{tab.label}</span></button> })}</nav>
   </div>
 }

@@ -63,8 +63,8 @@ function BuyerSheet({buyer,onClose,onSaved}:BuyerSheetProps){
  </div>
 }
 
-export function Phase5(){
- const [section,setSection]=useState<Section>('sale')
+export function Phase5({initialSection='ledger'}:{initialSection?:Section}={}){
+ const [section,setSection]=useState<Section>(initialSection)
  const [buyers,setBuyers]=useState<Buyer[]>([])
  const [entries,setEntries]=useState<Entry[]>([])
  const [stock,setStock]=useState<StockSummary|null>(null)
@@ -245,14 +245,14 @@ export function Phase5(){
     {buyerBalances.map(b=><button type="button" key={b.buyer.id} className="p5-balance-row" onClick={()=>setBuyerId(b.buyer.id)}><span>{b.buyer.name}<small>{money(b.sold)} vendus · {money(b.received)} encaissés</small></span><strong className={b.outstanding<0?'p5-credit':''}>{money(b.outstanding)}</strong><ArrowRight size={16}/></button>)}
    </section>}
    {section==='ledger'&&<section className="p5-journal">
-    <div className="p5-section-heading"><div><span className="field-kicker">TRAÇABILITÉ</span><h3>Historique immuable</h3></div></div>
+    <div className="p5-section-heading"><div><span className="field-kicker">TRAÇABILITÉ</span><h3>Historique des opérations</h3></div></div>
     <label className="field-search"><Search size={17}/><input aria-label="Rechercher une écriture" value={search} onChange={e=>setSearch(e.target.value)} placeholder="Ouvrier, acheteur, référence…"/><span>{journal.length}</span></label>
     <div className="p5-filter">{(['all','sale','receipt','expense','worker'] as const).map(x=><button key={x} className={journalFilter===x?'active':''} onClick={()=>setJournalFilter(x)}>{({all:'Tout',sale:'Ventes',receipt:'Encaissements',expense:'Dépenses',worker:'Paies'})[x]}</button>)}</div>
     <div className="p5-entry-list">{journal.slice(0,journalLimit).map(l=>{
      const e=l.source==='campaign'?entryMap.get(l.id):undefined
      if(l.source==='worker')return <div className="p5-entry" key={financeKey(l)}>
       <div className="p5-entry-mark expense"><Coins size={18}/></div>
-      <div className="p5-entry-body"><strong>{l.kind==='reversal'?'Annulation de paiement':paymentLabels[l.kind as PaymentKind]}</strong><small>{l.date} · {workerNames.get(l.partyId??'')??'Ouvrier archivé'}</small>{l.note&&<small>{l.note}</small>}<small>Module Ouvriers</small>{reversedPayments.has(l.id)&&<small className="p5-reversed">Annulée par contrepassation</small>}</div>
+      <div className="p5-entry-body"><strong>{l.kind==='reversal'?'Annulation de paiement':paymentLabels[l.kind as PaymentKind]}</strong><small>{l.date} · {workerNames.get(l.partyId??'')??'Ouvrier archivé'}</small>{l.note&&<small>{l.note}</small>}<small>Module Ouvriers</small>{reversedPayments.has(l.id)&&<small className="p5-reversed">Opération annulée</small>}</div>
       <div className="p5-entry-right"><strong>{l.amountCents<0?'− ':''}{money(Math.abs(l.amountCents))}</strong><small>Correction dans Ouvriers</small></div>
      </div>
      if(!e)return null
@@ -271,7 +271,7 @@ export function Phase5(){
     {journal.length>journalLimit&&<button className="field-quiet-button" type="button" onClick={()=>setJournalLimit(n=>n+50)}>Afficher la suite ({journal.length-journalLimit})</button>}
     {journal.length===0&&<div className="field-empty">Aucune écriture correspondante.</div>}
    </section>}
-   {section!=='ledger'&&<div className="p5-journal-link"><BookOpenText size={17}/><span>Les écritures ne sont pas effacées : pour corriger, ouvre le Journal et enregistre une contrepassation.</span><button onClick={()=>switchTab('ledger')}>Journal <ArrowRight size={15}/></button></div>}
+   {section!=='ledger'&&<div className="p5-journal-link"><BookOpenText size={17}/><span>Les écritures ne sont pas effacées : pour corriger, ouvre le Journal et choisis Corriger.</span><button onClick={()=>switchTab('ledger')}>Journal <ArrowRight size={15}/></button></div>}
   </>}
   {buyerSheet&&<BuyerSheet buyer={buyerSheet==='new'?undefined:buyerSheet} onClose={()=>setBuyerSheet(null)} onSaved={async id=>{await refresh();setBuyerId(id)}}/>}
   <div className="p5-footer"><FileText size={15}/> Les rapports imprimables sont disponibles dans Bilans.</div>

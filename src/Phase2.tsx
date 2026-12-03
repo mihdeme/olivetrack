@@ -27,16 +27,16 @@ function message(error: unknown): string {
 type WorkerForm = { full_name: string; phone: string; notes: string }
 const emptyForm: WorkerForm = { full_name: '', phone: '', notes: '' }
 
-export function WorkerRegister() {
+export function WorkerRegister({initialView='register',startNew=false}:{initialView?:'register'|'payroll';startNew?:boolean}={}) {
   const [workers, setWorkers] = useState<Worker[]>([])
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-  const [editing, setEditing] = useState<Worker | 'new' | null>(null)
+  const [editing, setEditing] = useState<Worker | 'new' | null>(startNew?'new':null)
   const [form, setForm] = useState<WorkerForm>(emptyForm)
   const [showArchived, setShowArchived] = useState(false)
   const [search, setSearch] = useState('')
-  const [view, setView] = useState<'register'|'payroll'>('register')
+  const [view, setView] = useState<'register'|'payroll'>(initialView)
 
   const refresh = useCallback(async () => {
     setLoading(true)
