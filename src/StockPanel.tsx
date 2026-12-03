@@ -7,6 +7,7 @@ import './stock.css'
 const msg=(e:unknown)=>e instanceof Error?e.message:'Opération impossible.'
 const labels={group:'Récolte collective',individual:'Récolte individuelle',extra:'Production supplémentaire',sale:'Livraison',sale_reversal:'Annulation de livraison',adjustment:'Ajustement'}
 export function ExtraProductionCard({date,extra,groupSacks,soloSacks,onSaved}:{date:string;extra:ExtraProduction|null;groupSacks:number;soloSacks:number;onSaved:()=>Promise<void>}){
+ const [confirmExtra,setConfirmExtra]=useState(false)
  const [value,setValue]=useState(String(extra?.sacks??0))
  const [note,setNote]=useState(extra?.note??'')
  const [busy,setBusy]=useState(false)
@@ -15,11 +16,14 @@ export function ExtraProductionCard({date,extra,groupSacks,soloSacks,onSaved}:{d
  const n=Number(value),valid=/^\d+$/.test(value)&&Number.isSafeInteger(n)&&n<=100000
  async function submit(e:FormEvent){
   e.preventDefault();if(!valid||busy)return
-  if(!window.confirm('Enregistrer '+n+' sacs supplémentaires pour le '+date+' ? Ne comptez pas les sacs déjà inclus dans les groupes ou les individuels.'))return
-  setBusy(true);setError('')
-  try{const day=await ensureDay(date);await saveExtraProduction(day.id,n,note);await onSaved()}catch(e){setError(msg(e))}finally{setBusy(false)}
+  setConfirmExtra(true)
  }
- return <section className="stock-card">
+ async function save(){
+  if(!valid||busy)throw Error('Quantité invalide.')
+  setBusy(true);setError('')
+  try{const day=await ensureDay(date);await saveExtraProduction(day.id,n,note);await onSaved()}catch(e){setError(msg(e));throw e}finally{setBusy(false)}
+ }
+ return <section className="stock-card">{confirmExtra&&<ActionDialog title="Confirmer la production supplémentaire" detail={n+' sacs · '+date+'. Ne compte pas les sacs déjà enregistrés dans les groupes ou les individuels.'} onClose={()=>setConfirmExtra(false)} onConfirm={save}/>}
   <div className="stock-heading"><div><span className="field-kicker">PRODUCTION PHYSIQUE</span><h3>Sacs du jour</h3></div><Package size={21}/></div>
   <div className="stock-line"><span>Collectifs + individuels</span><strong>{groupSacks+soloSacks}</strong></div>
   <form onSubmit={submit} className="stock-form">
@@ -37,6 +41,8 @@ export function StockPanel({date}:{date:string}){
  const [rows,setRows]=useState<StockMovement[]>([])
  const [details,setDetails]=useState<AdjustmentDetail[]>([])
  const [cancel,setCancel]=useState<StockMovement|null>(null)
+ const [confirmAdjustment,setConfirmAdjustment]=useState(false)
+ const [movementFilter,setMovementFilter]=useState('all')
  const [more,setMore]=useState(false)
  const [busy,setBusy]=useState(false)
  const [error,setError]=useState('')
@@ -55,19 +61,22 @@ export function StockPanel({date}:{date:string}){
  const n=Number(qty),valid=/^\d+$/.test(qty)&&n>0&&n<=100000&&reason.trim().length>0&&Boolean(adjustDate)
  async function submit(e:FormEvent){
   e.preventDefault();if(!valid||busy||!summary)return
+  setConfirmAdjustment(true)
+ }
+ async function saveAdjustment(){
+  if(!valid||busy||!summary)throw Error('Ajustement invalide.')
   const delta=direction==='plus'?n:-n
-  if(!window.confirm('Confirmer un ajustement de '+(delta>0?'+':'')+delta+' sacs ? Le motif sera conservé.'))return
   const payload=JSON.stringify([adjustDate,delta,reason.trim()])
-  if(lastPayload.current&&lastPayload.current!==payload){setError('Une tentative précédente a échoué. Vérifiez l’historique avant de modifier cette opération.');return}
+  if(lastPayload.current&&lastPayload.current!==payload){throw Error('Une tentative précédente a échoué. Vérifie l’historique avant de modifier cette opération.')}
   lastPayload.current=payload
   setBusy(true);setError('')
-  try{await recordStockAdjustment({date:adjustDate,delta,reason,requestId:request.current});setAdjust(false);setQty('');setReason('');request.current=crypto.randomUUID();lastPayload.current='';await reload()}catch(e){setError(msg(e))}finally{setBusy(false)}
+  try{await recordStockAdjustment({date:adjustDate,delta,reason,requestId:request.current});setAdjust(false);setQty('');setReason('');request.current=crypto.randomUUID();lastPayload.current='';await reload()}catch(e){setError(msg(e));throw e}finally{setBusy(false)}
  }
  async function next(){
   if(busy)return;setBusy(true);setError('')
   try{const page=await listStockMovements({offset:rows.length});const d=await adjustmentDetails(page.rows.filter(x=>x.source==='adjustment').map(x=>x.source_id));setRows(prev=>[...prev,...page.rows]);setDetails(prev=>[...prev,...d]);setMore(page.hasMore)}catch(e){setError(msg(e))}finally{setBusy(false)}
  }
- return <section className="stock-panel">{cancel&&<ActionDialog title="Annuler l’ajustement" detail={"Le mouvement de "+cancel.delta_sacks+" sacs sera inversé à sa date d’origine, sans supprimer l’historique. Un stock négatif reste interdit."} reason danger onClose={()=>setCancel(null)} onConfirm={async why=>{await reverseAdjustment(cancel.source_id,why);await reload()}}/>}
+ return <section className="stock-panel">{confirmAdjustment&&<ActionDialog title="Confirmer l’ajustement" detail={(direction==='plus'?'＋':'−')+n+' sacs · '+adjustDate+' · '+reason} onClose={()=>setConfirmAdjustment(false)} onConfirm={saveAdjustment}/>} {cancel&&<ActionDialog title="Annuler l’ajustement" detail={"Le mouvement de "+cancel.delta_sacks+" sacs sera inversé à sa date d’origine, sans supprimer l’historique. Un stock négatif reste interdit."} reason danger onClose={()=>setCancel(null)} onConfirm={async why=>{await reverseAdjustment(cancel.source_id,why);await reload()}}/>}
   <div className="stock-card stock-dashboard"><div className="stock-heading"><span className="field-kicker">INVENTAIRE DE CAMPAGNE</span><button type="button" className="field-icon" disabled={busy} onClick={()=>void reload()} aria-label="Actualiser le stock"><RefreshCw size={18}/></button></div>
    <span>Stock disponible aujourd’hui</span><strong className="stock-big">{summary?.enabled&&summary.unknown_deliveries===0?summary.remaining_sacks:'—'} <small>sacs</small></strong>
    {summary&&!summary.enabled&&<p>Contrôle de stock non activé. Les quantités doivent être rapprochées avant la mise en service.</p>}
@@ -85,8 +94,10 @@ export function StockPanel({date}:{date:string}){
   </form>}
   {error&&<p className="data-error" role="alert">{error}</p>}
   <div className="stock-card"><div className="stock-heading"><div><span className="field-kicker">HISTORIQUE</span><h3>Mouvements de stock</h3></div></div>
-   {rows.map(m=>{const d=details.find(x=>x.id===m.source_id);return <div className="stock-movement" key={m.source+'-'+m.source_id}>{m.delta_sacks>0?<ArrowDownLeft size={18}/>:<ArrowUpRight size={18}/>}<div><strong>{labels[m.source]}</strong><small>{m.movement_date}</small>{d&&<small>{d.reason}{d.reversed?' · Annulé':d.reversal_of?' · Annulation':''}</small>}{d&&!d.reversed&&!d.reversal_of&&<button className="field-quiet-button" disabled={busy||Boolean(lastPayload.current)} onClick={()=>setCancel(m)}>Annuler</button>}</div><strong>{m.delta_sacks>0?'+':''}{m.delta_sacks}</strong></div>})}
+   <label className="ot-pay-date">Filtrer les mouvements<select value={movementFilter} onChange={e=>setMovementFilter(e.target.value)}><option value="all">Tous les mouvements</option><option value="production">Récolte</option><option value="delivery">Livraisons et annulations</option><option value="adjustment">Ajustements</option></select></label>
+   {rows.filter(m=>movementFilter==='all'||(movementFilter==='production'&&['group','individual','extra'].includes(m.source))||(movementFilter==='delivery'&&['sale','sale_reversal'].includes(m.source))||movementFilter===m.source).map(m=>{const d=details.find(x=>x.id===m.source_id);return <div className="stock-movement" key={m.source+'-'+m.source_id}>{m.delta_sacks>0?<ArrowDownLeft size={18}/>:<ArrowUpRight size={18}/>}<div><strong>{labels[m.source]}</strong><small>{m.movement_date}</small>{d&&<small>{d.reason}{d.reversed?' · Annulé':d.reversal_of?' · Annulation':''}</small>}{d&&!d.reversed&&!d.reversal_of&&<button className="field-quiet-button" disabled={busy||Boolean(lastPayload.current)} onClick={()=>setCancel(m)}>Annuler</button>}</div><strong>{m.delta_sacks>0?'+':''}{m.delta_sacks}</strong></div>})}
    {!rows.length&&<p>{busy?'Chargement…':'Aucun mouvement disponible.'}</p>}
+   {movementFilter!=='all'&&<p className="quiet">Filtre appliqué aux mouvements chargés. Affiche la suite pour consulter davantage d’historique.</p>}
    {more&&<button type="button" className="field-quiet-button" disabled={busy} onClick={()=>void next()}>Afficher la suite</button>}
   </div>
  </section>

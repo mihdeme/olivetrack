@@ -14,3 +14,6 @@ Socle de présentation mobile, actions rapides dans l’en-tête sans recouvreme
 
 ### 9.8 bis — lot 2
 Groupes : membres repliés, recherche et filtre d’affectation. Production : collectif prioritaire, répartition détaillée repliée, confirmation intégrée des corrections. Registre : archivage confirmé dans l’application, accès direct au solde, gains cumulés repliés. Paie : date partagée visible avant la paie collective, recherche dans les lots, sélection individuelle sans deuxième liste, confirmation du versement et abandon de tentative dans des dialogues. Les quatre types de versement et les règles SQL restent inchangés. Tests navigateur étendus aux affectations, à la production, aux avances, à la date du lot et au raccourci de fiche.
+
+### 9.8 bis — lot 3
+Caisse : onglets et opérations prioritaires, indicateurs et soldes acheteurs repliés, confirmations intégrées des écritures et abandons. Stock : confirmations intégrées pour ajustements et production supplémentaire, filtre sur historique chargé. Bilans : contrôles plus compacts, impression intacte. Tests navigateur de confirmation sans écriture, filtre de stock et captures. Aucun changement des migrations ou du déploiement.

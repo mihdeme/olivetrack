@@ -122,3 +122,32 @@
  .v2 .v2-batch-list label{min-height:44px;padding:7px 9px}
  @media(max-width:350px){.v2 .work-row .circle-initial{display:none}.v2 .payroll-metrics strong{font-size:13px}}
 }
+
+/* 9.8 bis lot 3: operation-first cash, stock and print settings. */
+@media screen{
+ .v2 .p5-tabs{margin:4px 0 8px;gap:5px}
+ .v2 .p5-tabs button{min-height:44px;font-size:13px}
+ .v2 .ot-finance-summary{margin:6px 0 10px}
+ .v2 .p5-hero{border-radius:var(--ot-radius);padding:12px}
+ .v2 .p5-hero-title{font-size:19px}.v2 .p5-metrics{gap:6px;margin:6px 0}
+ .v2 .p5-buyers,.v2 .p5-form,.v2 .p5-journal{padding:10px;border-radius:var(--ot-radius);margin:8px 0}
+ .v2 .p5-section-heading h3{font-size:18px;margin:0}
+ .v2 .p5-buyer-card{padding:8px}.v2 .p5-buyer-card button{min-width:44px;min-height:44px}
+ .v2 .p5-subaction,.v2 .p5-balance-row,.v2 .p5-filter button{min-height:44px}
+ .v2 .p5-filter{display:flex;flex-wrap:wrap;gap:4px}
+ .v2 .p5-filter button{font-size:12px;padding:6px 9px}
+ .v2 .p5-entry{gap:6px;padding:8px 4px}.v2 .p5-entry-body{min-width:0;overflow-wrap:anywhere}
+ .v2 .p5-entry-right{min-width:0}.v2 .p5-entry-right>strong{overflow-wrap:anywhere}
+ .v2 .stock-card{padding:12px;border-radius:var(--ot-radius);margin:8px 0}
+ .v2 .stock-form input,.v2 .stock-form select,.v2 .stock-form button,.v2 .ot-pay-date select{min-height:44px;max-width:100%;min-width:0}
+ .v2 .ot-pay-date select{padding:6px 9px;border:1px solid var(--ot-border);border-radius:10px;background:white;color:var(--ot-ink)}
+ .v2 .stock-movement{gap:8px;padding:8px 0}.v2 .stock-movement>div{min-width:0;overflow-wrap:anywhere}
+ .v2 .reports-intro{margin:4px 0 10px}.v2 .reports-intro h2{font-size:19px;margin:0 0 4px}
+ .v2 .reports-intro p{font-size:13px;margin:0}
+ .v2 .reports-options{gap:5px}.v2 .reports-options button{min-height:54px;padding:8px;gap:8px;border-radius:10px}
+ .v2 .reports-options button strong{font-size:15px}.v2 .reports-options button small{font-size:12px}
+ .v2 .reports-controls{gap:8px;padding:10px;margin:10px 0}
+ .v2 .reports-controls input{min-height:44px}
+ .v2 .v2-dialog{max-height:85dvh;overflow:auto;overscroll-behavior:contain}
+ .v2 .v2-dialog .field-primary,.v2 .v2-dialog .field-quiet-button{min-height:44px}
+}

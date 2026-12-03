@@ -182,7 +182,7 @@ export function Reports(){
   window.print()
  }
  return <section className="reports-module">
-  <div className="reports-intro"><span className="field-kicker">DOCUMENTS · FORMAT A4</span><h2>Choisir un rapport</h2><p>Cinq états générés à partir des données réelles de ta campagne, mis en page pour le papier A4 et le PDF.</p></div>
+  <div className="reports-intro"><h2>Choisir un rapport</h2><p>Documents A4 à imprimer ou enregistrer en PDF.</p></div>
   <div className="reports-options">{specs.map(s=><button key={s.kind} type="button" disabled={pending} className={kind===s.kind?'chosen':''} onClick={()=>updateKind(s.kind)}><FileText size={19}/><span><strong>{s.label}</strong><small>{s.description}</small></span></button>)}</div>
   <div className="reports-controls"><div className="v2-periods"><button type="button" disabled={pending} onClick={()=>{setStart(isoToday());setEnd(isoToday());setPrepared(null)}}>Aujourd’hui</button><button type="button" disabled={pending} onClick={()=>{const d=new Date();d.setDate(d.getDate()-6);setStart([d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-"));setEnd(isoToday());setPrepared(null)}}>7 derniers jours</button><button type="button" disabled={pending} onClick={()=>{setStart(firstDay());setEnd(isoToday());setPrepared(null)}}>Ce mois</button></div>
    <label>Du<input type="date" disabled={pending} value={start} onChange={e=>{setStart(e.target.value);setPrepared(null)}}/></label>
