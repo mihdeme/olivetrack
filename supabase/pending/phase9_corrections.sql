@@ -76,7 +76,7 @@ grant execute on function public.reverse_stock_adjustment(uuid,text) to authenti
 -- has the original effective date; the replacement has the explicitly chosen date.
 -- A deterministic inverse key binds it to the replacement key on retries.
 create function public.correct_campaign_entry(p_id uuid,p_reason text,p_entry_date date,p_buyer_id uuid,p_weight_grams bigint,p_unit_price_cents integer,p_sacks integer,p_harvest_date date,p_amount_cents bigint,p_category text,p_method text,p_reference text,p_note text,p_request_id uuid)
-returns uuid language plpgsql security definer set search_path='' as $
+returns uuid language plpgsql security definer set search_path='' as $$
 declare o uuid:=(select auth.uid()); a public.campaign_ledger%rowtype; r public.campaign_ledger%rowtype; inverse_key uuid; result_id uuid;
 begin
  if o is distinct from '06070673-2b2b-4d95-bb32-c626404f0601'::uuid then raise exception 'Non autorisé' using errcode='42501';end if;
@@ -96,11 +96,11 @@ begin
  result_id:=public.record_campaign_entry(a.kind,p_entry_date,p_buyer_id,p_weight_grams,p_unit_price_cents,p_sacks,p_harvest_date,p_amount_cents,p_category,p_method,p_reference,p_note,p_request_id);
  if (select enabled from public.stock_control where id) then perform olivetrack_private.assert_stock_valid();end if;
  return result_id;
-end $;
+end $$;
 revoke all on function public.correct_campaign_entry(uuid,text,date,uuid,bigint,integer,integer,date,bigint,text,text,text,text,uuid) from public,anon,authenticated;
 grant execute on function public.correct_campaign_entry(uuid,text,date,uuid,bigint,integer,integer,date,bigint,text,text,text,text,uuid) to authenticated;
 create function public.correct_worker_payment(p_id uuid,p_reason text,p_amount bigint,p_kind text,p_date date,p_note text,p_request_id uuid)
-returns uuid language plpgsql security definer set search_path='' as $
+returns uuid language plpgsql security definer set search_path='' as $$
 declare o uuid:=(select auth.uid()); a public.worker_payments%rowtype; r public.worker_payments%rowtype; inverse_key uuid;
 begin
  if o is distinct from '06070673-2b2b-4d95-bb32-c626404f0601'::uuid then raise exception 'Non autorisé' using errcode='42501';end if;
@@ -118,17 +118,17 @@ begin
   values(o,a.worker_id,a.payment_date,'reversal',-a.amount_cents,btrim(p_reason),inverse_key,a.id);
  end if;
  return public.record_worker_payment(a.worker_id,p_amount,p_kind,p_date,p_note,p_request_id);
-end $;
+end $$;
 revoke all on function public.correct_worker_payment(uuid,text,bigint,text,date,text,uuid) from public,anon,authenticated;
 grant execute on function public.correct_worker_payment(uuid,text,bigint,text,date,text,uuid) to authenticated;
 create function public.delete_unused_buyer(p_id uuid) returns void
-language plpgsql security definer set search_path='' as $
+language plpgsql security definer set search_path='' as $$
 begin
  if (select auth.uid()) is distinct from '06070673-2b2b-4d95-bb32-c626404f0601'::uuid then raise exception 'Non autorisé' using errcode='42501';end if;
  delete from public.olives_buyers where id=p_id and owner_id=(select auth.uid());
  if not found then raise exception 'Acheteur introuvable';end if;
 exception when foreign_key_violation then raise exception 'Cet acheteur possède un historique. Désactive-le plutôt que de le supprimer.';
-end $;
+end $$;
 revoke all on function public.delete_unused_buyer(uuid) from public,anon,authenticated;
 grant execute on function public.delete_unused_buyer(uuid) to authenticated;
 commit;

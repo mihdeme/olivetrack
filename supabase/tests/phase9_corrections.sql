@@ -36,7 +36,7 @@ do $$ begin
 end $$;
 -- Correction atomicity and retry: invalid replacement rolls back its inverse.
 select set_config('request.jwt.claim.sub','06070673-2b2b-4d95-bb32-c626404f0601',true);
-do $
+do $$
 declare b uuid; w uuid; e uuid; p uuid; k uuid:=gen_random_uuid(); pk uuid:=gen_random_uuid(); result_id uuid; pr uuid; u uuid;
 begin
  insert into public.olives_buyers(name) values('Correction test') returning id into b;
@@ -55,6 +55,6 @@ begin
  pr:=public.correct_worker_payment(p,'Fix',15000,'advance','2025-11-01','',pk);
  if pr<>public.correct_worker_payment(p,'Fix',15000,'advance','2025-11-01','',pk) then raise exception 'Payment retry';end if;
  if (select sum(amount_cents) from public.worker_payments where worker_id=w)<>15000 then raise exception 'Payment correction sum';end if;
-end $;
+end $$;
 set constraints all immediate;
 rollback;
