@@ -195,7 +195,7 @@ export function Reports(){
     <button type="button" className="reports-print-btn" onClick={print}><FileDown size={17}/> Imprimer / Enregistrer PDF</button>
    </div>
    <p className="reports-ios-hint"><ShieldCheck size={15}/> Sur iPhone, touche « Imprimer / Enregistrer PDF », ouvre l’aperçu d’impression puis utilise Partager → Enregistrer dans Fichiers pour conserver le PDF.</p>
-   <div className="reports-viewport"><div className="reports-zoom" style={{zoom:previewScale}}><Pages content={content} start={start} end={end} generated={generated}/></div></div>
+   <div className="reports-viewport" style={{height:Math.ceil(paginate(content.rows,kind==='finance').length*295*96/25.4*previewScale)}}><div className="reports-zoom" style={{transform:`scale(${previewScale})`}}><Pages content={content} start={start} end={end} generated={generated}/></div></div>
   </div>}
   {!ready&&<div className="reports-empty"><Printer size={24}/><strong>Ton document apparaîtra ici</strong><span>Choisis le rapport et les dates, puis génère l’aperçu avant impression.</span></div>}
   <BackupPanel/>

@@ -25,7 +25,7 @@
 .reports-empty strong{font-size:14px;color:#3c5d42}
 .reports-empty span{font-size:11px;color:#899d88;line-height:1.5}
 .reports-viewport{width:100%;overflow:hidden;min-width:0;border-radius:8px;padding:0;background:#e7ece5}
-.reports-zoom{transform-origin:top left;width:max-content;min-width:0}
+.reports-zoom{transform-origin:top left;width:210mm;min-width:210mm}
 .report-document{width:210mm;max-width:none;margin:0}
 .report-page{position:relative;display:flex;flex-direction:column;box-sizing:border-box;width:210mm;height:295mm;padding:14mm 14mm 23mm;background:white;color:#25392c;font-family:Arial,Helvetica,sans-serif;page-break-after:always;break-after:page;overflow:hidden}
 .report-page:last-child{page-break-after:auto;break-after:auto}
@@ -76,6 +76,7 @@
  .reports-empty{display:none!important}
  .content{display:block!important}
  .reports-module,.reports-ready,.reports-viewport,.reports-zoom,.report-document{display:block!important;width:auto!important;max-width:none!important;overflow:visible!important;padding:0!important;margin:0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;zoom:1!important;transform:none!important}
+ .reports-viewport,.reports-zoom{height:auto!important;min-width:0!important}
  .report-document{width:210mm!important}
  .report-page{width:210mm!important;height:295mm!important;min-height:295mm!important;margin:0!important;overflow:hidden!important;box-shadow:none!important;print-color-adjust:exact!important;-webkit-print-color-adjust:exact!important}
  .report-page:last-child{break-after:auto!important;page-break-after:auto!important}

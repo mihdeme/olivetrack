@@ -38,7 +38,7 @@ async function setup(browser,width=390){
  return {context,page,calls,errors}
 }
 async function noOverflow(page){const sizes=await page.evaluate(()=>({width:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth}));assert.ok(sizes.scroll<=sizes.width+1,JSON.stringify(sizes))}
-async function geometry(page){const bad=await page.locator('.report-page').evaluateAll(pages=>pages.map((p,i)=>{const f=p.querySelector('.report-footer').getBoundingClientRect(),t=(p.querySelector('.report-notes')||p.querySelector('.report-table')).getBoundingClientRect();return {i,gap:f.top-t.bottom}}).filter(x=>x.gap<4));assert.deepEqual(bad,[],'Report body overlaps footer')}
+async function geometry(page){const bad=await page.locator('.report-page').evaluateAll(pages=>pages.map((p,i)=>{const f=p.querySelector('.report-footer').getBoundingClientRect(),t=(p.querySelector('.report-notes')||p.querySelector('.report-table')).getBoundingClientRect();return {i,gap:f.top-t.bottom,page:p.getBoundingClientRect().height,table:p.querySelector('.report-table').getBoundingClientRect().height,width:p.getBoundingClientRect().width}}).filter(x=>x.gap<4));assert.deepEqual(bad,[],'Report body overlaps footer')}
 for(const [name,engine] of [['chromium',chromium],['webkit',webkit]]){
  const browser=await engine.launch({headless:true})
  try{
