@@ -24,6 +24,9 @@ export function WorkerPayroll({ workers,initialWorkerId='' }: { workers:Worker[]
   const [earnings,setEarnings] = useState<WorkerEarning[]>([])
   const [selected,setSelected] = useState(initialWorkerId)
   const [batch,setBatch]=useState(false)
+  const [onlyDue,setOnlyDue]=useState(false)
+  const [confirmPayment,setConfirmPayment]=useState(false)
+  const [abandon,setAbandon]=useState(false)
   const [search,setSearch]=useState('')
   const [cancel,setCancel]=useState<WorkerPayment|null>(null)
   const [edit,setEdit]=useState<WorkerPayment|null>(null)
@@ -70,12 +73,16 @@ export function WorkerPayroll({ workers,initialWorkerId='' }: { workers:Worker[]
   function clearRequest() { if(pendingPayment.current)return; requestId.current = crypto.randomUUID(); setError('');setSuccess('') }
   async function submit(e:FormEvent) {
     e.preventDefault()
+    if(pendingPayment.current){await savePayment();return}
+    if(busy||loading||loadFailed||!selectedWorker||!inputCents||!date)return
+    if(kind!=='advance'&&inputCents>stats.due){setError('Ce paiement dépasse le solde disponible. Choisis Avance si tu verses plus que le montant gagné restant.');return}
+    setConfirmPayment(true)
+  }
+  async function savePayment(propagate=false) {
     if(busy || loading || loadFailed || (!pendingPayment.current&&(!selectedWorker || !inputCents))) return
     const retry=pendingPayment.current
     if(!retry&&(!selectedWorker||!inputCents))return
     if(!retry&&kind!=='advance' && inputCents!>stats.due) { setError('Ce paiement dépasse le solde disponible. Choisis Avance si tu verses plus que le montant gagné restant.');return }
-    const label = paymentLabels[kind]
-    if(!retry&&!window.confirm(`Confirmer le versement RÉEL de ${money(inputCents!)} à ${selectedWorker!.full_name} le ${date} (${label}) ? Ne valide que si l'argent a réellement été donné.`))return
     setBusy(true);setError('');setSuccess('')
     try {
       const payload=retry??{workerId:selected,amountCents:inputCents!,kind,date,note:note.trim(),requestId:requestId.current}
@@ -86,7 +93,7 @@ export function WorkerPayroll({ workers,initialWorkerId='' }: { workers:Worker[]
       setAmount('');setNote('')
       await refresh()
       setSuccess('Paiement enregistré. Vérifie les soldes après actualisation.')
-    } catch(e){setError(errorText(e))}
+    } catch(e){setError(errorText(e));if(propagate)throw e}
     finally{setBusy(false)}
   }
   async function cancelPayment(p:WorkerPayment,why:string){
@@ -99,45 +106,40 @@ export function WorkerPayroll({ workers,initialWorkerId='' }: { workers:Worker[]
     setAmount((stats.due/100).toFixed(2))
     clearRequest()
   }
-  return <section className="payroll">{batch&&<WeeklyBatch date={date} candidates={candidates} onClose={()=>{setBatch(false);void refresh()}} onSaved={refresh}/>}{edit&&<EditPaymentDialog payment={edit} name={selectedWorker?.full_name??"Ouvrier"} onClose={()=>{setEdit(null);void refresh()}} onSaved={refresh}/>}{cancel&&<ActionDialog title="Annuler le paiement" detail={money(cancel.amount_cents)+" · "+cancel.payment_date+". Le montant sera retiré des paiements nets, sans effacer l’historique."} reason danger onClose={()=>setCancel(null)} onConfirm={why=>cancelPayment(cancel,why)}/>}
-    <div className="section-bar"><div><h2><Banknote size={20}/> Avances et paiements</h2><p>Journal des décaissements réels. Les gains acquis restent conservés séparément.</p></div></div>
+  return <section className="payroll">{confirmPayment&&<ActionDialog title="Confirmer le paiement réel" detail={`${selectedWorker?.full_name??'Ouvrier'} · ${money(inputCents??0)} · ${date} · ${paymentLabels[kind]}. Confirme uniquement si l’argent a réellement été remis.`} onClose={()=>setConfirmPayment(false)} onConfirm={()=>savePayment(true)}/>} {abandon&&<ActionDialog title="Abandonner la tentative" detail="Le paiement a peut-être déjà été enregistré. Vérifie son historique avant de ressaisir." danger onClose={()=>setAbandon(false)} onConfirm={async()=>{pendingPayment.current=null;setUncertain(false);clearRequest();setAmount('');await refresh()}}/>} {batch&&<WeeklyBatch date={date} candidates={candidates} onClose={()=>{setBatch(false);void refresh()}} onSaved={refresh}/>}{edit&&<EditPaymentDialog payment={edit} name={selectedWorker?.full_name??"Ouvrier"} onClose={()=>{setEdit(null);void refresh()}} onSaved={refresh}/>}{cancel&&<ActionDialog title="Annuler le paiement" detail={money(cancel.amount_cents)+" · "+cancel.payment_date+". Le montant sera retiré des paiements nets, sans effacer l’historique."} reason danger onClose={()=>setCancel(null)} onConfirm={why=>cancelPayment(cancel,why)}/>}
+    <div className="section-bar"><div><h2><Banknote size={20}/> Avances et paiements</h2></div></div>
     <div className="payroll-metrics">
       <div><span>Gagné</span><strong>{loading||loadFailed?'—':money(totals.earned)}</strong></div>
       <div><span>Versé net</span><strong>{loading||loadFailed?'—':money(totals.paid)}</strong></div>
       <div><span>Solde global</span><strong>{loading||loadFailed?'—':money(totals.due)}</strong></div>
     </div>
-    <p className="quiet">Un solde négatif signifie qu'une avance reste à récupérer sur les gains futurs, ou qu'une correction des gains est nécessaire.</p>
+    <details className="ot-disclosure"><summary>Comprendre les soldes</summary><p className="quiet">Un solde négatif signifie qu’une avance reste à récupérer sur les gains futurs, ou qu’une correction des gains est nécessaire.</p></details>
     {error && <p className="data-error" role="alert">{error}</p>}
     {success && <p className="payroll-success" role="status"><CheckCircle2 size={17}/>{success}</p>}
     {loading ? <p className="quiet">Chargement du journal…</p> : loadFailed ? <button type="button" className="field-quiet-button" onClick={()=>void refresh()}>Réessayer le chargement</button> : workers.length===0 ? <div className="muted-panel">Ajoute d'abord des ouvriers dans le registre.</div> : <>
-      <button type="button" className="field-primary" disabled={busy||uncertain||!candidates.length} onClick={()=>setBatch(true)}>Paie collective · {candidates.length} à régler</button><section className="payroll-worker-choices">
+      <label className="ot-pay-date" htmlFor="pay-date">Date réelle du versement<input id="pay-date" disabled={busy||uncertain} type="date" required value={date} onChange={e=>{if(e.target.value){setDate(e.target.value);clearRequest()}}}/></label>
+      <button type="button" className="field-primary" disabled={busy||uncertain||!date||!candidates.length} onClick={()=>setBatch(true)}>Paie collective · {candidates.length} à régler</button><section className="payroll-worker-choices">
         <h3>Soldes par ouvrier</h3>
-        <p>Sélectionne une personne pour enregistrer son versement. Les ouvriers archivés restent dans l'historique.</p>
-        <label className="field-search"><input type="search" aria-label="Rechercher un ouvrier à payer" placeholder="Rechercher un ouvrier" value={search} onChange={e=>setSearch(e.target.value)}/></label><div className="payroll-worker-grid">{workers.filter(w=>w.full_name.toLocaleLowerCase("fr").includes(search.toLocaleLowerCase("fr"))).map(w => {
+        <p>Choisis un ouvrier pour une paie, une avance ou un solde de départ.</p>
+        <label className="field-search"><input type="search" aria-label="Rechercher un ouvrier à payer" placeholder="Rechercher un ouvrier" value={search} onChange={e=>setSearch(e.target.value)}/></label><label className="ot-due-filter"><input type="checkbox" checked={onlyDue} onChange={e=>setOnlyDue(e.target.checked)}/> Uniquement les soldes positifs</label><div className="payroll-worker-grid">{workers.filter(w=>w.full_name.toLocaleLowerCase("fr").includes(search.toLocaleLowerCase("fr"))&&(!onlyDue||summarizeWorker(w.id,earnings,payments).due>0)).map(w => {
           const ws = summarizeWorker(w.id,earnings,payments)
-          return <button type="button" key={w.id} disabled={busy||uncertain} className={selected===w.id?'chosen':''} onClick={()=>{setSelected(w.id);clearRequest()}}>
+          return <button type="button" key={w.id} disabled={busy||uncertain} className={selected===w.id?'chosen':''} onClick={()=>{setSelected(w.id);setAmount('');setNote('');clearRequest()}}>
             <span>{w.full_name}{!w.is_active?' (archivé)':''}</span>
             <strong className={ws.due<0?'payroll-negative':''}>{money(ws.due)}</strong>
           </button>
         })}</div>
       </section>
       <section className="editor payroll-editor">
-        <h3>Enregistrer un versement</h3>
-        <label htmlFor="pay-worker">Ouvrier</label>
-        <select id="pay-worker" disabled={busy||uncertain} value={selected} onChange={e=>{setSelected(e.target.value);clearRequest()}}>
-          {workers.map(w=><option key={w.id} value={w.id}>{w.full_name}{w.is_active?'':' (archivé)'}</option>)}
-        </select>
+        <h3>Versement individuel</h3><p className="ot-selected-worker">{selectedWorker?.full_name??'Choisis un ouvrier'}</p>
         <div className="payroll-balance">
           <div><small>Gagné</small><strong>{money(stats.earned)}</strong></div>
           <div><small>Déjà versé</small><strong>{money(stats.paid)}</strong></div>
           <div><small>Reste à payer</small><strong className={stats.due<0?'payroll-negative':''}>{money(stats.due)}</strong></div>
         </div>
-        {uncertain&&<div className="muted-panel"><p>Versement à confirmer. Le bouton renvoie exactement le paiement initial, sans créer un nouveau paiement. Vérifie l’historique avant tout abandon.</p><button type="button" disabled={busy} onClick={async()=>{if(!window.confirm('Abandonner la tentative ? Le paiement a peut-être déjà été enregistré. Vérifie son historique avant de ressaisir.'))return;pendingPayment.current=null;setUncertain(false);clearRequest();setAmount('');await refresh()}}>Abandonner et actualiser</button></div>}
+        {uncertain&&<div className="muted-panel"><p>Versement à confirmer. Le bouton renvoie exactement le paiement initial, sans créer un nouveau paiement. Vérifie l’historique avant tout abandon.</p><button type="button" disabled={busy} onClick={()=>setAbandon(true)}>Abandonner et actualiser</button></div>}
         <form onSubmit={submit} className="payroll-form">
           <label htmlFor="pay-kind">Type de versement</label>
           <select id="pay-kind" disabled={busy||uncertain} value={kind} onChange={e=>{setKind(e.target.value as Exclude<PaymentKind,'reversal'>);clearRequest()}}>{kinds.map(x=><option key={x.value} value={x.value}>{x.label}</option>)}</select>
-          <label htmlFor="pay-date">Date réelle du versement</label>
-          <input id="pay-date" disabled={busy||uncertain} type="date" required value={date} onChange={e=>{setDate(e.target.value);clearRequest()}} />
           <label htmlFor="pay-amount">Montant versé (DH)</label>
           <div className="payroll-amount"><input id="pay-amount" disabled={busy||uncertain} inputMode="decimal" required value={amount} onChange={e=>{setAmount(e.target.value);clearRequest()}} placeholder="Ex. 150,00"/><button type="button" className="text-action" disabled={busy||uncertain||stats.due<=0} onClick={payFullBalance}>Solde entier</button></div>
           <label htmlFor="pay-note">Note facultative</label>
@@ -147,11 +149,11 @@ export function WorkerPayroll({ workers,initialWorkerId='' }: { workers:Worker[]
         {kind==='final' && <p className="quiet"><ShieldAlert size={15}/> Le solde de départ est un type de paiement. Archive séparément l'ouvrier dans le registre après son départ.</p>}
       </section>
 
-      <section className="payroll-weekly">
+      <details className="payroll-weekly ot-disclosure"><summary>Récapitulatif de la paie hebdomadaire</summary>
         <h3><CalendarDays size={18}/> Paie hebdomadaire — {date}</h3>
         <p>Montants enregistrés comme « Paie du mercredi » à cette date (les paiements exceptionnels peuvent avoir une autre date). Pour la feuille de signatures A4, voir la phase 6.</p>
         <div className="payroll-weekly-total"><span>{dailyWeekly.length} versement(s) valide(s)</span><strong>{money(paidWeekly)}</strong></div>
-      </section>
+      </details>
       <section className="payroll-history">
         <h3><BookOpenText size={18}/> Historique de {selectedWorker?.full_name}</h3>
         {workerPayments.length===0?<p className="quiet">Aucun versement enregistré pour cet ouvrier.</p>:

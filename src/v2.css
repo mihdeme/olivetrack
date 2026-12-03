@@ -76,3 +76,49 @@
  @media(max-width:350px){.v2 .brand strong{font-size:16px}.v2 .field-person-name strong{font-size:14px}.v2 .field-avatar{display:none}.v2 .ot-date-text{font-size:12px}.v2 .field-hero-stats strong,.v2 .field-hero-stats>div:last-child strong{font-size:14px}}
  @media(prefers-reduced-motion:reduce){.v2 .field-day,.v2 .field-home{animation:none}}
 }
+
+/* 9.8 bis lot 2: compact lists and disclosure, consistent payment controls. */
+@media screen{
+ .v2 .ot-disclosure{border:1px solid var(--ot-border);border-radius:10px;background:#fff;margin:8px 0;padding:0 10px;min-width:0}
+ .v2 .ot-disclosure>summary{cursor:pointer;min-height:44px;padding:11px 0;color:var(--ot-accent);font-size:14px;font-weight:650}
+ .v2 .ot-disclosure>summary::marker{color:var(--ot-accent)}
+ .v2 .ot-disclosure[open]>summary{border-bottom:1px solid var(--ot-border);margin-bottom:6px}
+ .v2 .field-group-card{padding:10px;border-radius:var(--ot-radius);gap:8px}
+ .v2 .field-group-card .v2-group-actions{margin-top:6px}
+ .v2 .field-group-card .ot-disclosure{margin:6px 0 0}
+ .v2 .ot-assignment-tools{display:grid;gap:6px;margin:8px 0}
+ .v2 .ot-assignment-tools select,.v2 .ot-pay-date input{min-width:0;max-width:100%;width:100%;min-height:44px;border:1px solid var(--ot-border);border-radius:10px;padding:6px 9px;background:white;color:var(--ot-ink)}
+ .v2 .field-assign{min-height:48px;padding:6px 9px;gap:8px}
+ .v2 .field-assignment-action{min-height:44px;max-width:48%;overflow-wrap:anywhere}
+ .v2 .harvest-card{border-radius:var(--ot-radius);padding:12px}
+ .v2 .harvest-card .saved-chip,.v2 .harvest-card .draft-chip{font-size:11px;white-space:normal}
+ .v2 .harvest-form input,.v2 .harvest-form button{min-height:44px}
+ .v2 .harvest-card .locked-note{font-size:12px;line-height:1.4}
+ .v2 .worker-tabs button{min-height:44px}
+ .v2 .phase2>.section-bar{margin:8px 0}.v2 .phase2>.section-bar h2{font-size:19px}
+ .v2 .phase2 .mini-summary{margin:6px 0}
+ .v2 .work-list{border-radius:var(--ot-radius)}
+ .v2 .work-row{gap:6px;padding:5px 8px;min-height:56px}
+ .v2 .work-person{min-width:0}.v2 .work-person .v2-name{min-height:44px;padding:4px 0;font-size:15px}
+ .v2 .work-row .circle-initial{width:28px;height:28px;font-size:13px}
+ .v2 .simple-toggle{min-height:44px;margin:4px 0}
+ .v2 .payroll>.section-bar{margin:6px 0}.v2 .payroll>.section-bar h2{font-size:19px}
+ .v2 .payroll-metrics{gap:5px;margin:6px 0}.v2 .payroll-metrics>div{padding:8px 5px;min-width:0}
+ .v2 .payroll-metrics strong{font-size:15px;overflow-wrap:anywhere}
+ .v2 .ot-pay-date{display:grid;gap:4px;font-size:13px;font-weight:650;color:var(--ot-muted);margin:8px 0}
+ .v2 .payroll>.field-primary{margin:4px 0 8px;min-height:48px}
+ .v2 .payroll-worker-choices,.v2 .payroll-editor,.v2 .payroll-history{border-radius:var(--ot-radius);padding:10px;margin:8px 0}
+ .v2 .payroll-worker-choices h3,.v2 .payroll-editor h3,.v2 .payroll-history h3{font-size:17px;margin:0 0 6px}
+ .v2 .payroll-worker-choices p{font-size:13px;margin:4px 0 8px}
+ .v2 .ot-due-filter{display:flex;align-items:center;gap:8px;min-height:44px;font-size:13px;color:var(--ot-muted)}
+ .v2 .ot-due-filter input{width:20px;height:20px;accent-color:var(--ot-accent)}
+ .v2 .payroll-worker-grid{display:flex;flex-direction:column;gap:4px;max-height:240px}
+ .v2 .payroll-worker-grid button{display:flex;justify-content:space-between;align-items:center;text-align:left;gap:8px;padding:7px 9px;min-height:48px}
+ .v2 .payroll-worker-grid button span{min-width:0;overflow-wrap:anywhere}.v2 .payroll-worker-grid button strong{white-space:nowrap;font-size:13px}
+ .v2 .ot-selected-worker{font-size:16px;font-weight:700;color:var(--ot-accent);margin:4px 0 8px;overflow-wrap:anywhere}
+ .v2 .payroll-form input,.v2 .payroll-form select,.v2 .payroll-form button{min-height:44px}
+ .v2 .payroll-form textarea{min-height:54px}.v2 .payroll-history .payroll-row{gap:6px}
+ .v2 .payroll-row-right button{font-size:12px;min-height:44px}
+ .v2 .v2-batch-list label{min-height:44px;padding:7px 9px}
+ @media(max-width:350px){.v2 .work-row .circle-initial{display:none}.v2 .payroll-metrics strong{font-size:13px}}
+}

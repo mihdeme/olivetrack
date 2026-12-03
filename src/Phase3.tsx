@@ -4,6 +4,7 @@ import type { Attendance, HarvestGroup, WorkDay, Worker } from './phase2-data'
 import { listAllIndividualCompensations } from './phase45-data'
 import { getAllEarnings, getHarvestForDay, money, parseRateCents, parseSacks, saveHarvest, type GroupHarvest, type WorkerEarning } from './phase3-data'
 
+import {ActionDialog} from './ActionDialog'
 import {saveGroupHarvestWithStock,type ExtraProduction} from './stock-data'
 
 function errorText(error: unknown): string {
@@ -22,6 +23,7 @@ function GroupRecord({ group, members, harvest, earnings, extra, onSaved } : {
   const [rate, setRate] = useState(harvest ? String(harvest.rate_cents / 100) : '100')
   const [preserve,setPreserve]=useState(false)
   const [pending, setPending] = useState(false)
+  const [confirmation,setConfirmation]=useState<{sacks:number;rate:number;reclassify:boolean;nextExtra:number}|null>(null)
   const [error, setError] = useState('')
   useEffect(() => {
     setSacks(String(harvest?.sacks ?? 0))
@@ -39,14 +41,16 @@ function GroupRecord({ group, members, harvest, earnings, extra, onSaved } : {
     if(pending||impossible)return
     if (parsedSacks === null || parsedRate === null) { setError('Indique un nombre entier de sacs et un tarif positif avec deux décimales maximum.'); return }
     if (parsedSacks > 0 && members.length === 0) { setError('Affecte au moins un ouvrier à ce groupe avant de saisir les sacs.'); return }
-    if (harvest && parsedSacks === 0 && !window.confirm('Remettre les sacs à zéro ? Cela supprimera les rémunérations calculées pour ce groupe et déverrouillera sa composition.')) return
-    if (harvest && parsedSacks > 0 && (parsedSacks !== harvest.sacks || parsedRate !== harvest.rate_cents) && !window.confirm('Modifier les sacs ou le tarif recalculera toutes les rémunérations de ce groupe. Confirmer ?')) return
-    setPending(true); setError('')
-    try { if(reclassify)await saveGroupHarvestWithStock({groupId:group.id,sacks:parsedSacks,rateCents:parsedRate,expectedExtra:extra?.sacks??null,extraSacks:nextExtra,extraNote:extra?.note??''});else await saveHarvest(group.id, parsedSacks, parsedRate);setPreserve(false); await onSaved() }
-    catch(e) { setError(errorText(e)) }
-    finally { setPending(false) }
+    const payload={sacks:parsedSacks,rate:parsedRate,reclassify,nextExtra}
+    if(harvest&&changed){setConfirmation(payload);return}
+    await save(payload)
   }
-  return <div className="harvest-card">
+  async function save(payload:{sacks:number;rate:number;reclassify:boolean;nextExtra:number},propagate=false){
+    setPending(true);setError('')
+    try { if(payload.reclassify)await saveGroupHarvestWithStock({groupId:group.id,sacks:payload.sacks,rateCents:payload.rate,expectedExtra:extra?.sacks??null,extraSacks:payload.nextExtra,extraNote:extra?.note??''});else await saveHarvest(group.id,payload.sacks,payload.rate);setPreserve(false);await onSaved() }
+    catch(e){setError(errorText(e));if(propagate)throw e}finally{setPending(false)}
+  }
+  return <div className="harvest-card">{confirmation&&<ActionDialog title={confirmation.sacks===0?'Remettre les sacs à zéro':'Modifier la récolte'} detail={confirmation.sacks===0?'Les rémunérations calculées de ce groupe seront supprimées et sa composition déverrouillée.':'Les rémunérations de ce groupe seront recalculées.'} danger={confirmation.sacks===0} onClose={()=>setConfirmation(null)} onConfirm={()=>save(confirmation,true)}/>}
     <div className="harvest-card-top">
       <div><strong>{group.name}</strong><small>{members.length} ouvrier(s) affecté(s)</small></div>
       {harvest ? <span className="saved-chip"><LockKeyhole size={13}/> Enregistré · groupe verrouillé</span> : <span className="draft-chip">Non enregistré</span>}
@@ -60,13 +64,13 @@ function GroupRecord({ group, members, harvest, earnings, extra, onSaved } : {
     {error && <p role="alert" className="data-error">{error}</p>}
     {harvest && <div className="harvest-result">
       <div className="harvest-total"><span>Rémunération totale du groupe</span><strong>{money(harvest.total_cents)}</strong></div>
-      <div className="harvest-worker-list">
+      <details className="ot-disclosure"><summary>Répartition des gains · {earnings.length} ouvriers</summary><div className="harvest-worker-list">
         {earnings.map(row => {
           const worker = members.find(w => w.id===row.worker_id)
           return <div className="harvest-worker-row" key={row.worker_id}><span>{worker?.full_name ?? 'Ouvrier enregistré'}</span><strong>{money(row.amount_cents)}</strong></div>
         })}
       </div>
-      <div className="locked-note"><LockKeyhole size={15}/> Pour changer les membres, mets les sacs à zéro en cochant « Conserver les sacs physiques », puis réaffecte les sacs au groupe.</div>
+      </details><div className="locked-note"><LockKeyhole size={15}/> Pour changer les membres, mets les sacs à zéro en cochant « Conserver les sacs physiques », puis réaffecte les sacs au groupe.</div>
     </div>}
   </div>
 }

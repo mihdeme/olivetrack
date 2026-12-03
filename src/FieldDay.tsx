@@ -41,6 +41,8 @@ export function FieldDay({initialTab='pointage'}:{initialTab?:Tab}={}){
  const [selected,setSelected]=useState<string[]>([])
  const [selectMode,setSelectMode]=useState(false)
  const [groupName,setGroupName]=useState('')
+ const [assignSearch,setAssignSearch]=useState('')
+ const [assignFilter,setAssignFilter]=useState('all')
  const [dayAction,setDayAction]=useState<'copy'|'delete'|null>(null)
  const [confirmation,setConfirmation]=useState<{title:string;detail:string;danger?:boolean;task:()=>Promise<void>}|null>(null)
  const [rename,setRename]=useState<{id:string;name:string}|null>(null)
@@ -62,7 +64,7 @@ export function FieldDay({initialTab='pointage'}:{initialTab?:Tab}={}){
   }catch(e){if(version===refreshVersion.current){setDay(null);setAttendance([]);setGroups([]);setHarvests([]);setIndividual([]);setExtra(null);setError(message(e))}}finally{if(version===refreshVersion.current)setLoading(false)}
  },[date])
  useEffect(()=>{void refresh()},[refresh])
- useEffect(()=>{setSelected([]);setSelectMode(false);setSearch('');setFilter('all');setEditing(null);setUndoPresence(null);setConfirmation(null);setRename(null)},[date])
+ useEffect(()=>{setSelected([]);setSelectMode(false);setSearch('');setFilter('all');setEditing(null);setUndoPresence(null);setConfirmation(null);setRename(null);setAssignSearch('');setAssignFilter('all')},[date])
  async function perform(task:()=>Promise<void>,propagate=false){
   setBusy(true);setError('');setUndoPresence(null)
   try{await task();await refresh();setSelected([])}
@@ -112,6 +114,7 @@ export function FieldDay({initialTab='pointage'}:{initialTab?:Tab}={}){
   if(!groupName.trim())return
   await perform(async()=>{const target=day??await ensureDay(date);await createGroup(target.id,groupName.trim());setGroupName('')})
  }
+ const assignmentRows=attendance.filter(a=>{const w=workers.find(w=>w.id===a.worker_id);return (!assignSearch||w?.full_name.toLocaleLowerCase('fr').includes(assignSearch.trim().toLocaleLowerCase('fr')))&&(assignFilter==='all'||(assignFilter==='unassigned'?!a.group_id&&!individual.some(p=>p.worker_id===a.worker_id):a.group_id===assignFilter))})
  const groupSacks=harvests.reduce((s,h)=>s+h.sacks,0)
  const soloSacks=individual.filter(x=>x.mode==='individual_sacks').reduce((s,x)=>s+x.quantity,0)
  const earningsTotal=harvests.reduce((s,h)=>s+h.total_cents,0)+individual.reduce((s,x)=>s+x.amount_cents,0)
@@ -158,25 +161,27 @@ export function FieldDay({initialTab='pointage'}:{initialTab?:Tab}={}){
     const members=attendance.filter(a=>a.group_id===g.id)
     return <div className="field-group-card" key={g.id}><div><span className="field-group-icon"><UsersRound size={20}/></span><div><strong>{g.name}</strong><small>{members.length} ouvriers · {harvests.some(h=>h.group_id===g.id)?'Récolte enregistrée':'En cours'}</small></div></div>
     <div className="v2-group-actions"><button disabled={busy} onClick={()=>setRename({id:g.id,name:g.name})}><Pencil size={16}/> Renommer</button><button disabled={busy||members.length>0||harvests.some(h=>h.group_id===g.id)} onClick={()=>setConfirmation({title:'Supprimer le groupe',detail:'Supprimer « '+g.name+' » ? Seuls les groupes vides peuvent être supprimés.',danger:true,task:()=>deleteEmptyGroup(g.id)})}><Trash2 size={16}/> Supprimer</button></div>
-    <div className="field-group-members">{members.map(m=><span key={m.id}>{workers.find(w=>w.id===m.worker_id)?.full_name}</span>)}</div></div>
+    <details className="ot-disclosure"><summary>Voir les {members.length} membres</summary><div className="field-group-members">{members.map(m=><span key={m.id}>{workers.find(w=>w.id===m.worker_id)?.full_name}</span>)}</div></details></div>
    })}</div>
    {groups.length===0&&<div className="field-empty">Crée ton premier groupe pour cette date.</div>}
-   <div className="field-heading"><div><span className="field-kicker">AFFECTATIONS</span><h3>Personnes présentes</h3></div></div>
-   <div className="field-assign-list">{attendance.map(a=>{
+   <div className="field-heading"><h3>Affecter les présents</h3><span className="field-count">{assignmentRows.length}/{attendance.length}</span></div>
+   <div className="ot-assignment-tools"><label className="field-search"><Search size={18}/><input type="search" aria-label="Rechercher un présent" placeholder="Nom de l’ouvrier" value={assignSearch} onChange={e=>setAssignSearch(e.target.value)}/></label><select aria-label="Filtrer les affectations" value={assignFilter} onChange={e=>setAssignFilter(e.target.value)}><option value="all">Tous les présents</option><option value="unassigned">À affecter</option>{groups.map(g=><option key={g.id} value={g.id}>{g.name}</option>)}</select></div>
+   <div className="field-assign-list">{assignmentRows.map(a=>{
     const w=workers.find(x=>x.id===a.worker_id)
     return <div key={a.id} className="field-assign"><span>{w?.full_name??'Ouvrier'}</span><button type="button" className="field-assignment-action" disabled={!w||busy} aria-label={'Modifier statut et groupe de '+(w?.full_name??'ouvrier')} onClick={()=>w&&setEditing(w)}><span>{groups.find(g=>g.id===a.group_id)?.name??(individual.some(p=>p.worker_id===a.worker_id)?'Individuel':'Sans groupe')}</span><Pencil size={15}/></button></div>
    })}</div>
-   {attendance.length===0&&<div className="field-empty">Pointe d’abord la présence des ouvriers.</div>}
+   {attendance.length===0?<div className="field-empty">Pointe d’abord la présence des ouvriers.</div>:assignmentRows.length===0&&<div className="field-empty">Aucun présent ne correspond à ce filtre.</div>}
   </section>:tab==='stock'?<StockPanel date={date}/>:<section className="field-panel">
    <div className="field-heading"><div><span className="field-kicker">PRODUCTION & RÉMUNÉRATIONS</span><h3>Comptabiliser les gains</h3></div></div>
-   <ExtraProductionCard key={date} date={date} extra={extra} groupSacks={groupSacks} soloSacks={soloSacks} onSaved={refresh}/>
+
    <div className="field-mode-summary"><div><Layers3 size={18}/><span>Collectif au sac</span><strong>{money(harvests.reduce((s,x)=>s+x.total_cents,0))}</strong></div><div><Sprout size={18}/><span>Individuel / journée</span><strong>{money(individual.reduce((s,x)=>s+x.amount_cents,0))}</strong></div></div>
+   <h4 className="field-subheading">Récolte collective au sac</h4>
+   <HarvestAccounting day={day} groups={groups} attendance={attendance} workers={workers} extra={extra} onChanged={refresh}/>
    <h4 className="field-subheading">Travail seul ou à la journée</h4>
    <p className="field-help">Seuls les ouvriers présents sans groupe peuvent être rémunérés individuellement. Un mode par personne et par jour.</p>
    <div className="field-individual-list">{individualRows.map(({worker,pay})=><button type="button" key={worker.id} onClick={()=>day&&setEditing(worker)}><div><strong>{worker.full_name}</strong><small>{pay?(pay.mode==='daily'?'À la journée':pay.quantity+' sac(s) individuels'):'Mode non défini'}</small></div><span>{pay?money(pay.amount_cents):'Définir'} <ArrowRight size={16}/></span></button>)}</div>
    {individualRows.length===0&&<div className="field-empty">Aucun ouvrier présent sans groupe.</div>}
-   <h4 className="field-subheading">Récolte collective au sac</h4>
-   <HarvestAccounting day={day} groups={groups} attendance={attendance} workers={workers} extra={extra} onChanged={refresh}/>
+   <ExtraProductionCard key={date} date={date} extra={extra} groupSacks={groupSacks} soloSacks={soloSacks} onSaved={refresh}/>
    <p className="field-footnote"><Clock3 size={16}/> Les montants sont des gains acquis, pas des paiements réellement effectués.</p>
   </section>}
   {!loading&&dayReady&&editing&&day&&<WorkerStatusSheet key={editing.id+'-'+date} worker={editing} day={day} attendance={attendance.find(a=>a.worker_id===editing.id)} individual={individual.find(x=>x.worker_id===editing.id)} groups={groups} extra={extra} lockedGroupIds={harvests.map(h=>h.group_id)} onClose={()=>setEditing(null)} onSaved={refresh}/>}

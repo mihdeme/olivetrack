@@ -11,3 +11,6 @@ Fifth lot: payment batch uses explicit actual cash confirmation, only active wor
 
 ### 9.8 bis — lot 1
 Socle de présentation mobile, actions rapides dans l’en-tête sans recouvrement, accueil compact, date native avec libellé lisible, onglets de récolte sur une ligne, liste de pointage prioritaire, actions secondaires repliables, statut textuel et paie inchangée. Sélection multiple accessible avant les 90 lignes. Dialogues React pour renommage, suppression et absence dans le carnet de récolte. Objectif CI : au moins trois lignes entièrement visibles à 390×844 et deux à 320×844 sur Chromium et WebKit. Aucun changement SQL ni production. Les autres écrans restent à harmoniser.
+
+### 9.8 bis — lot 2
+Groupes : membres repliés, recherche et filtre d’affectation. Production : collectif prioritaire, répartition détaillée repliée, confirmation intégrée des corrections. Registre : archivage confirmé dans l’application, accès direct au solde, gains cumulés repliés. Paie : date partagée visible avant la paie collective, recherche dans les lots, sélection individuelle sans deuxième liste, confirmation du versement et abandon de tentative dans des dialogues. Les quatre types de versement et les règles SQL restent inchangés. Tests navigateur étendus aux affectations, à la production, aux avances, à la date du lot et au raccourci de fiche.

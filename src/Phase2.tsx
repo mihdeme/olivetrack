@@ -38,6 +38,7 @@ export function WorkerRegister({initialView='register',startNew=false}:{initialV
   const [showArchived, setShowArchived] = useState(false)
   const [search, setSearch] = useState('')
   const [remove,setRemove]=useState<Worker|null>(null)
+  const [archive,setArchive]=useState<{worker:Worker;active:boolean}|null>(null)
   const [payWorker,setPayWorker]=useState('')
   const [view, setView] = useState<'register'|'payroll'>(initialView)
 
@@ -68,20 +69,18 @@ export function WorkerRegister({initialView='register',startNew=false}:{initialV
     finally { setBusy(false) }
   }
   async function setActive(worker: Worker, is_active: boolean) {
-    const verb = is_active ? 'réactiver' : 'archiver'
-    if (!window.confirm(`Confirmer : ${verb} ${worker.full_name} ? Son historique de présence sera conservé.`)) return
     setBusy(true); setError('')
     try {
       await editWorker(worker.id, { full_name: worker.full_name, phone: worker.phone, notes: worker.notes, is_active })
       await refresh()
-    } catch (e) { setError(message(e)) }
+    } catch (e) { setError(message(e));throw e }
     finally { setBusy(false) }
   }
   const visible = workers.filter(w => (showArchived || w.is_active) && w.full_name.toLocaleLowerCase('fr').includes(search.toLocaleLowerCase('fr')))
-  return <section className="phase2">{remove&&<ActionDialog title="Supprimer la fiche" detail={remove.full_name+" : possible uniquement sans historique. Sinon, archive cet ouvrier."} danger onClose={()=>setRemove(null)} onConfirm={async()=>{await deleteUnusedWorker(remove.id);setEditing(null);await refresh()}}/>}
+  return <section className="phase2">{archive&&<ActionDialog title={archive.active?'Réactiver l’ouvrier':'Archiver l’ouvrier'} detail={archive.worker.full_name+' · Son historique reste conservé.'} danger={!archive.active} onClose={()=>setArchive(null)} onConfirm={()=>setActive(archive.worker,archive.active)}/>} {remove&&<ActionDialog title="Supprimer la fiche" detail={remove.full_name+" : possible uniquement sans historique. Sinon, archive cet ouvrier."} danger onClose={()=>setRemove(null)} onConfirm={async()=>{await deleteUnusedWorker(remove.id);setEditing(null);await refresh()}}/>}
     <div className="worker-tabs" role="group" aria-label="Ouvriers et paiements"><button type="button" className={view==='register'?'selected':''} onClick={()=>setView('register')}>Registre</button><button type="button" className={view==='payroll'?'selected':''} onClick={()=>setView('payroll')}>Paies et avances</button></div>
     {view==='register' && <>
-    <div className="section-bar"><div><h2>Registre des ouvriers</h2><p>Identité conservée d'une journée à l'autre, même en cas de départ.</p></div><button className="small-action" onClick={() => beginEdit('new')}><Plus size={17}/> Ajouter</button></div>
+    <div className="section-bar"><div><h2>Registre</h2></div><button className="small-action" onClick={() => beginEdit('new')}><Plus size={17}/> Ajouter</button></div>
     <div className="mini-summary"><span><strong>{workers.filter(w => w.is_active).length}</strong> actifs</span><span><strong>{workers.filter(w => !w.is_active).length}</strong> archivés</span></div>
     {error && <p className="data-error" role="alert">{error}</p>}
     <label className="field-search field-worker-search"><Search size={18}/><input type="search" placeholder="Chercher un ouvrier…" aria-label="Rechercher un ouvrier" value={search} onChange={e=>setSearch(e.target.value)}/><span>{visible.length}</span></label>
@@ -97,11 +96,11 @@ export function WorkerRegister({initialView='register',startNew=false}:{initialV
       {visible.map(worker => <div className="work-row" key={worker.id}>
         <span className="circle-initial">{worker.full_name.slice(0,1).toUpperCase()}</span>
         <div className="work-person"><button className="v2-name" type="button" onClick={()=>beginEdit(worker)}>{worker.full_name}</button><small>{worker.is_active ? (worker.phone || 'Ouvrier actif') : 'Archivé · historique conservé'}</small></div>
-        <button className="icon-action" aria-label={`Modifier ${worker.full_name}`} title="Modifier" onClick={() => beginEdit(worker)}><Pencil size={17}/></button>
-        <button disabled={busy} className="icon-action" aria-label={worker.is_active ? 'Archiver' : 'Réactiver'} title={worker.is_active ? 'Archiver' : 'Réactiver'} onClick={() => void setActive(worker, !worker.is_active)}>{worker.is_active ? <Archive size={17}/> : <RotateCcw size={17}/>}</button>
+        <button className="icon-action" aria-label={`Modifier ${worker.full_name}`} title="Ouvrir la fiche" onClick={() => beginEdit(worker)}><ChevronRight size={20}/></button>
+        <button disabled={busy} className="icon-action" aria-label={worker.is_active ? 'Archiver' : 'Réactiver'} title={worker.is_active ? 'Archiver' : 'Réactiver'} onClick={()=>setArchive({worker,active:!worker.is_active})}>{worker.is_active ? <Archive size={17}/> : <RotateCcw size={17}/>}</button>
       </div>)}
     </div>}
-    <WorkerEarningsSummary workers={workers}/>
+    <details className="ot-disclosure ot-earnings-disclosure"><summary>Gains cumulés de l’équipe</summary><WorkerEarningsSummary workers={workers}/></details>
     </>}
     {view==='payroll' && <WorkerPayroll workers={workers} initialWorkerId={payWorker}/>}
   </section>
