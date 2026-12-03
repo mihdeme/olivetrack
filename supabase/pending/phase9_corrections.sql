@@ -131,4 +131,23 @@ exception when foreign_key_violation then raise exception 'Cet acheteur possède
 end $$;
 revoke all on function public.delete_unused_buyer(uuid) from public,anon,authenticated;
 grant execute on function public.delete_unused_buyer(uuid) to authenticated;
+-- One transaction, explicit list of actually paid workers; never pay automatically.
+create function public.record_weekly_batch(p_date date,p_rows jsonb) returns integer
+language plpgsql security definer set search_path='' as $$
+declare row record; n integer; distinct_workers integer; distinct_keys integer;
+begin
+ if (select auth.uid()) is distinct from '06070673-2b2b-4d95-bb32-c626404f0601'::uuid then raise exception 'Non autorisé' using errcode='42501';end if;
+ if p_date is null or p_rows is null or jsonb_typeof(p_rows)<>'array' then raise exception 'Liste de paie invalide';end if;
+ n:=jsonb_array_length(p_rows);
+ if n not between 1 and 100 then raise exception 'Sélectionnez entre 1 et 100 ouvriers';end if;
+ select count(distinct worker_id),count(distinct request_id) into distinct_workers,distinct_keys
+ from jsonb_to_recordset(p_rows) as x(worker_id uuid,amount_cents bigint,request_id uuid);
+ if distinct_workers<>n or distinct_keys<>n then raise exception 'Ouvrier ou clé en double dans la paie';end if;
+ for row in select * from jsonb_to_recordset(p_rows) as x(worker_id uuid,amount_cents bigint,request_id uuid) order by worker_id loop
+  perform public.record_worker_payment(row.worker_id,row.amount_cents,'weekly',p_date,'Paie collective',row.request_id);
+ end loop;
+ return n;
+end $$;
+revoke all on function public.record_weekly_batch(date,jsonb) from public,anon,authenticated;
+grant execute on function public.record_weekly_batch(date,jsonb) to authenticated;
 commit;

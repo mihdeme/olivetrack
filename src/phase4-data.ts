@@ -89,3 +89,6 @@ export async function reversePayment(input:{paymentId:string;note:string;request
 }
 
 export async function correctPayment(input:{id:string;reason:string;amountCents:number;kind:Exclude<PaymentKind,'reversal'>;date:string;note:string;requestId:string}){const {error}=await db().rpc('correct_worker_payment',{p_id:input.id,p_reason:input.reason,p_amount:input.amountCents,p_kind:input.kind,p_date:input.date,p_note:input.note,p_request_id:input.requestId});if(error)throw Error(error.message)}
+
+export type WeeklyRow={worker_id:string;amount_cents:number;request_id:string}
+export async function recordWeeklyBatch(date:string,rows:WeeklyRow[]){const {data,error}=await db().rpc('record_weekly_batch',{p_date:date,p_rows:rows});if(error)throw Error(error.message);return Number(data)}

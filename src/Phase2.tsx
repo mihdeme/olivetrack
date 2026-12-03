@@ -38,6 +38,7 @@ export function WorkerRegister({initialView='register',startNew=false}:{initialV
   const [showArchived, setShowArchived] = useState(false)
   const [search, setSearch] = useState('')
   const [remove,setRemove]=useState<Worker|null>(null)
+  const [payWorker,setPayWorker]=useState('')
   const [view, setView] = useState<'register'|'payroll'>(initialView)
 
   const refresh = useCallback(async () => {
@@ -90,7 +91,7 @@ export function WorkerRegister({initialView='register',startNew=false}:{initialV
       <label htmlFor="worker-phone">Téléphone (facultatif)</label><input id="worker-phone" type="tel" maxLength={40} value={form.phone} onChange={e => setForm(f => ({ ...f, phone: e.target.value }))} placeholder="06..."/>
       <label htmlFor="worker-notes">Remarques (facultatives)</label><textarea id="worker-notes" maxLength={500} rows={2} value={form.notes} onChange={e => setForm(f => ({ ...f, notes: e.target.value }))} placeholder="Détails utiles"/>
       <div className="editor-buttons"><button type="button" className="text-action" disabled={busy} onClick={() => setEditing(null)}>Annuler</button><button className="small-action" disabled={busy} type="submit"><Save size={16}/> Enregistrer</button></div>
-    </form>{editing!=="new"&&<button className="field-destructive" type="button" disabled={busy} onClick={()=>{setRemove(editing);setEditing(null)}}><Trash2 size={17}/> Supprimer cette fiche</button>}</div></div>}
+    </form>{editing!=="new"&&<button type="button" className="field-primary" disabled={busy} onClick={()=>{setPayWorker(editing.id);setEditing(null);setView('payroll')}}>Voir les paiements et le solde</button>}{editing!=="new"&&<button className="field-destructive" type="button" disabled={busy} onClick={()=>{setRemove(editing);setEditing(null)}}><Trash2 size={17}/> Supprimer cette fiche</button>}</div></div>}
     <label className="simple-toggle"><input type="checkbox" checked={showArchived} onChange={e => setShowArchived(e.target.checked)}/> Afficher les ouvriers archivés</label>
     {loading ? <p className="quiet">Chargement…</p> : visible.length === 0 ? <div className="muted-panel">Aucun résultat. Ajoute un ouvrier ou modifie la recherche.</div> : <div className="work-list">
       {visible.map(worker => <div className="work-row" key={worker.id}>
@@ -102,7 +103,7 @@ export function WorkerRegister({initialView='register',startNew=false}:{initialV
     </div>}
     <WorkerEarningsSummary workers={workers}/>
     </>}
-    {view==='payroll' && <WorkerPayroll workers={workers}/>}
+    {view==='payroll' && <WorkerPayroll workers={workers} initialWorkerId={payWorker}/>}
   </section>
 }
 

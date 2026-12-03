@@ -57,4 +57,22 @@ begin
  if (select sum(amount_cents) from public.worker_payments where worker_id=w)<>15000 then raise exception 'Payment correction sum';end if;
 end $$;
 set constraints all immediate;
+-- Batch payment: failed member rolls back every earlier write, retries are idempotent.
+do $$
+declare w1 uuid; w2 uuid; d uuid; rows jsonb; k1 uuid:=gen_random_uuid(); k2 uuid:=gen_random_uuid();
+begin
+ insert into public.workers(full_name) values('Batch 1') returning id into w1;
+ insert into public.workers(full_name) values('Batch 2') returning id into w2;
+ insert into public.work_days(work_date) values('2025-11-05') returning id into d;
+ perform public.change_worker_day_status(d,w1,'daily',null,1,12000);
+ perform public.change_worker_day_status(d,w2,'daily',null,1,12000);
+ rows:=jsonb_build_array(jsonb_build_object('worker_id',w1,'amount_cents',10000,'request_id',k1),jsonb_build_object('worker_id',w2,'amount_cents',20000,'request_id',k2));
+ begin perform public.record_weekly_batch('2025-11-05',rows);raise exception 'Invalid batch accepted';exception when sqlstate '22023' then null;end;
+ if exists(select 1 from public.worker_payments where worker_id in(w1,w2)) then raise exception 'Partial batch';end if;
+ rows:=jsonb_build_array(jsonb_build_object('worker_id',w1,'amount_cents',10000,'request_id',k1),jsonb_build_object('worker_id',w2,'amount_cents',12000,'request_id',k2));
+ if public.record_weekly_batch('2025-11-05',rows)<>2 then raise exception 'Wrong batch count';end if;
+ if public.record_weekly_batch('2025-11-05',rows)<>2 then raise exception 'Retry failed';end if;
+ if (select count(*) from public.worker_payments where worker_id in(w1,w2))<>2 then raise exception 'Duplicate batch';end if;
+end $$;
+set constraints all immediate;
 rollback;

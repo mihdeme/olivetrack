@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { Banknote, BookOpenText, CalendarDays, CheckCircle2, RotateCcw, ShieldAlert } from 'lucide-react'
+import {WeeklyBatch} from './WeeklyBatch'
 import {EditPaymentDialog} from './EditTransaction'
 import {ActionDialog} from './ActionDialog'
 import type { Worker } from './phase2-data'
@@ -18,10 +19,11 @@ const kinds: {value:Exclude<PaymentKind,'reversal'>;label:string}[] = [
   {value:'final',label:'Solde de départ'},
 ]
 
-export function WorkerPayroll({ workers }: { workers:Worker[] }) {
+export function WorkerPayroll({ workers,initialWorkerId='' }: { workers:Worker[];initialWorkerId?:string }) {
   const [payments,setPayments] = useState<WorkerPayment[]>([])
   const [earnings,setEarnings] = useState<WorkerEarning[]>([])
-  const [selected,setSelected] = useState('')
+  const [selected,setSelected] = useState(initialWorkerId)
+  const [batch,setBatch]=useState(false)
   const [search,setSearch]=useState('')
   const [cancel,setCancel]=useState<WorkerPayment|null>(null)
   const [edit,setEdit]=useState<WorkerPayment|null>(null)
@@ -59,6 +61,7 @@ export function WorkerPayroll({ workers }: { workers:Worker[] }) {
     const s = summarizeWorker(w.id,earnings,payments)
     return {earned:acc.earned+s.earned,paid:acc.paid+s.paid,due:acc.due+s.due}
   },{earned:0,paid:0,due:0}),[workers,earnings,payments])
+  const candidates=workers.filter(w=>w.is_active).map(w=>({id:w.id,name:w.full_name,due:summarizeWorker(w.id,earnings,payments).due})).filter(w=>w.due>0)
   const inputCents = parsePaymentCents(amount)
   const alreadyReversed = new Set(payments.filter(p=>p.reversal_of).map(p=>p.reversal_of))
   const workerPayments = payments.filter(p=>p.worker_id===selected)
@@ -96,7 +99,7 @@ export function WorkerPayroll({ workers }: { workers:Worker[] }) {
     setAmount((stats.due/100).toFixed(2))
     clearRequest()
   }
-  return <section className="payroll">{edit&&<EditPaymentDialog payment={edit} name={selectedWorker?.full_name??"Ouvrier"} onClose={()=>{setEdit(null);void refresh()}} onSaved={refresh}/>}{cancel&&<ActionDialog title="Annuler le paiement" detail={money(cancel.amount_cents)+" · "+cancel.payment_date+". Le montant sera retiré des paiements nets, sans effacer l’historique."} reason danger onClose={()=>setCancel(null)} onConfirm={why=>cancelPayment(cancel,why)}/>}
+  return <section className="payroll">{batch&&<WeeklyBatch date={date} candidates={candidates} onClose={()=>{setBatch(false);void refresh()}} onSaved={refresh}/>}{edit&&<EditPaymentDialog payment={edit} name={selectedWorker?.full_name??"Ouvrier"} onClose={()=>{setEdit(null);void refresh()}} onSaved={refresh}/>}{cancel&&<ActionDialog title="Annuler le paiement" detail={money(cancel.amount_cents)+" · "+cancel.payment_date+". Le montant sera retiré des paiements nets, sans effacer l’historique."} reason danger onClose={()=>setCancel(null)} onConfirm={why=>cancelPayment(cancel,why)}/>}
     <div className="section-bar"><div><h2><Banknote size={20}/> Avances et paiements</h2><p>Journal des décaissements réels. Les gains acquis restent conservés séparément.</p></div></div>
     <div className="payroll-metrics">
       <div><span>Gagné</span><strong>{loading||loadFailed?'—':money(totals.earned)}</strong></div>
@@ -107,7 +110,7 @@ export function WorkerPayroll({ workers }: { workers:Worker[] }) {
     {error && <p className="data-error" role="alert">{error}</p>}
     {success && <p className="payroll-success" role="status"><CheckCircle2 size={17}/>{success}</p>}
     {loading ? <p className="quiet">Chargement du journal…</p> : loadFailed ? <button type="button" className="field-quiet-button" onClick={()=>void refresh()}>Réessayer le chargement</button> : workers.length===0 ? <div className="muted-panel">Ajoute d'abord des ouvriers dans le registre.</div> : <>
-      <section className="payroll-worker-choices">
+      <button type="button" className="field-primary" disabled={busy||uncertain||!candidates.length} onClick={()=>setBatch(true)}>Paie collective · {candidates.length} à régler</button><section className="payroll-worker-choices">
         <h3>Soldes par ouvrier</h3>
         <p>Sélectionne une personne pour enregistrer son versement. Les ouvriers archivés restent dans l'historique.</p>
         <label className="field-search"><input type="search" aria-label="Rechercher un ouvrier à payer" placeholder="Rechercher un ouvrier" value={search} onChange={e=>setSearch(e.target.value)}/></label><div className="payroll-worker-grid">{workers.filter(w=>w.full_name.toLocaleLowerCase("fr").includes(search.toLocaleLowerCase("fr"))).map(w => {
