@@ -76,13 +76,14 @@ function GroupRecord({ group, members, harvest, earnings, extra, onSaved } : {
   </div>
 }
 
-export function HarvestAccounting({ day, groups, attendance, workers, extra, onChanged }: {
+export function HarvestAccounting({ day, groups, attendance, workers, extra, onChanged, compact=false }: {
   day: WorkDay | null
   groups: HarvestGroup[]
   attendance: Attendance[]
   workers: Worker[]
   extra?: ExtraProduction|null
   onChanged: () => Promise<void>
+  compact?:boolean
 }) {
   const [harvests, setHarvests] = useState<GroupHarvest[]>([])
   const [earnings, setEarnings] = useState<WorkerEarning[]>([])
@@ -102,8 +103,8 @@ export function HarvestAccounting({ day, groups, attendance, workers, extra, onC
   const totalCents = harvests.reduce((sum,h)=>sum+h.total_cents,0)
   return <section className="harvest-module">
     <div className="section-bar"><div><h2><Sprout size={19}/> Sacs & rémunération</h2><p>Tarif initial 100 DH par sac. Chaque groupe peut avoir son propre tarif pour cette journée.</p></div></div>
-    <div className="mini-summary"><span><strong>{totalSacks}</strong> sacs</span><span><strong>{money(totalCents)}</strong> gagnés aujourd'hui</span></div>
-    <p className="quiet">Ces montants sont des rémunérations gagnées, pas des paiements effectués. Les avances et versements se trouvent dans Ouvriers → Paies et avances.</p>
+    {!compact&&<><div className="mini-summary"><span><strong>{totalSacks}</strong> sacs</span><span><strong>{money(totalCents)}</strong> gagnés aujourd'hui</span></div>
+    <p className="quiet">Ces montants sont des rémunérations gagnées, pas des paiements effectués. Les avances et versements se trouvent dans Ouvriers → Paies et avances.</p></>}
     {error && <p role="alert" className="data-error">{error}</p>}
     {loading ? <p className="quiet">Chargement des récoltes…</p> : groups.length===0 ? <div className="muted-panel">Crée d'abord un groupe et affecte-lui des ouvriers.</div> :
       <div className="harvest-cards">{groups.map(group => {

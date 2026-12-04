@@ -264,3 +264,12 @@
  .v2.v21 .ot-batch-sheet .field-search input{width:100%;max-width:100%;min-width:0}
  .v2.v21 .payroll-editor .ot-selected-worker{font-size:22px}
 }
+
+@media screen{
+ .ot-date-short{display:none}
+ @media(max-width:350px){
+  .v2.v21 .ot-day-date .ot-date-text{display:none}
+  .v2.v21 .ot-day-date .ot-date-short{display:block;white-space:nowrap;font-size:13px;font-weight:650;color:var(--ds-primary);text-transform:capitalize;pointer-events:none}
+  .v2.v21 .field-filters button{font-size:11px;white-space:nowrap;padding-inline:2px}
+ }
+}
