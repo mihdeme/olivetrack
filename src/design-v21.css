@@ -353,3 +353,14 @@
  .v2.v21 .ot-transaction-row .p5-entry-body strong{font-size:13px}
  }
 }
+
+@media screen{
+ .ot-stock-check-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+ .v2.v21 .ot-stock-check-head .ot-shell-icon{width:44px;height:44px}
+ .v2.v21 .stock-delivery{padding:8px 12px 12px}
+ .v2.v21 .p5-buyers .ot-buyer-actions{gap:4px}
+ .v2.v21 .p5 .p5-two.ot-delivery-quantity{grid-template-columns:minmax(0,1fr)}
+ .v2.v21 .field-day[data-tab=stock] .field-segments{margin-top:4px}
+ .v2.v21 .ot-stock-history .field-empty{margin-top:8px}
+ .v2.v21 .p5-balances .p5-balance-row strong{white-space:normal;max-width:40%;overflow-wrap:anywhere;text-align:right}
+}

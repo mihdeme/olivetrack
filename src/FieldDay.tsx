@@ -128,10 +128,10 @@ export function FieldDay({initialTab='pointage'}:{initialTab?:Tab}={}){
   <div className="field-date-row ot-day-date"><button className="field-icon on-dark" disabled={busy||loading||Boolean(editing)} onClick={()=>setDate(d=>adjacentDate(d,-1))} aria-label="Jour précédent"><ArrowLeft size={20}/></button>
      <label className="field-date-label"><CalendarDays size={17}/><span className="ot-date-text" aria-hidden="true">{formatDate(date)}</span><span className="ot-date-short" aria-hidden="true">{new Date(date+'T12:00:00').toLocaleDateString('fr-FR',{weekday:'short',day:'numeric',month:'short'})}</span><input aria-label="Date de récolte" type="date" disabled={busy||loading||Boolean(editing)} value={date} onChange={e=>e.target.value&&setDate(e.target.value)}/></label>
      <button className="field-icon on-dark" disabled={busy||loading||Boolean(editing)} onClick={()=>setDate(d=>adjacentDate(d,1))} aria-label="Jour suivant"><ArrowRight size={20}/></button></div>
-  <section className="field-hero ot-day-hero">
+  {tab!=='stock'&&<section className="field-hero ot-day-hero">
    <div className="field-hero-stats"><div><span>Présents</span><strong>{dayReady?attendance.length:'—'}<small> / {dayReady?activeWorkers.length:'—'}</small></strong></div><div><span>Sacs</span><strong>{dayReady?groupSacks+soloSacks+(extra?.sacks??0):'—'}</strong></div><div><span>Gains du jour</span><strong>{dayReady?money(earningsTotal):'—'}</strong></div></div>
    <div className="ot-day-progress" role="progressbar" aria-label="Progression des présences" aria-valuemin={0} aria-valuemax={100} aria-valuenow={dayReady&&activeWorkers.length?Math.round(attendance.length/activeWorkers.length*100):0}><span style={{width:(dayReady&&activeWorkers.length?attendance.length/activeWorkers.length*100:0)+'%'}}/></div>
-  </section>
+  </section>}
   <nav className="field-segments" aria-label="Opérations de la journée">
    {([{id:'pointage',label:'Pointage',icon:CheckCheck},{id:'groupes',label:'Groupes',icon:Layers3},{id:'gains',label:'Production',icon:CircleDollarSign},{id:'stock',label:'Stock',icon:Package}] as const).map(t=>{
     const Icon=t.icon;return <button type="button" key={t.id} onClick={()=>{setTab(t.id);setSelected([]);setSelectMode(false)}} aria-current={tab===t.id?'page':undefined} className={tab===t.id?'active':''}><Icon size={17}/>{t.label}</button>

@@ -32,3 +32,5 @@ Final mobile review: 320px date uses short localized weekday/month without clipp
 
 ## GO 3 — 10.6
 Cash defaults to a banking-style dashboard: net cash flow, receipts and paid expenses including workers, three contextual operations, buyers, detailed metrics, chronological ledger. Sale valuations explicitly excluded from cash-flow signs. Transactions open a detail sheet before correction/reversal; original RPCs and idempotency preserved. Successful writes return to ledger. New-entry fields locked while retry pending. Stock uses shared hero, filtered movements and contextual detail/adjustment sheets. No schema or production-data changes. Browser tests expanded to detail, adjustment cancellation and cash overview; unit test verifies financial signs including reversals.
+
+GO 3 refinement: stock tab hides unrelated daily metrics, keeps selected date for adjustment, delivery verification remains prominent without extra button row. Browser tests exercise receipt and expense confirmations and transaction correction/reversal cancellation. Tests use mocked RPCs; SQL workflow separately verifies actual persistence and guards.
