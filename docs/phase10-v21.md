@@ -48,3 +48,5 @@ First visual review: the initial report controls still inherited a two-column le
 
 ## GO 5 — 10.9 audit
 Production metadata checked read-only: 13 RLS tables, 3 security-invoker views, no anon SELECT or RPC EXECUTE, owner-only policies, stock control active and historical stock nonnegative. Auth callback verification deferred outside Supabase lock; stale async responses ignored, local logout and missing session handled. Navigation guards protect in-memory retry state while the page is open; browser refresh/close uses beforeunload (not guaranteed on iOS). No production writes. Buyer pagination uses stable tie-breaking. A durable cross-restart outbox is not implemented.
+
+New browser acceptance uses actual App login with a mocked Auth endpoint (incorrect password, unauthorized account, owner login, reload, logout), and 503 responses for payments and expenses to test identical idempotency keys and navigation protection. SQL integration independently exercises real database writes and retries.
