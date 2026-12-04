@@ -4,6 +4,8 @@ import { Search, CalendarDays, Check, ChevronLeft, ChevronRight, Plus, Pencil, R
 import { HarvestAccounting, WorkerEarningsSummary } from './Phase3'
 import {ActionDialog} from './ActionDialog'
 import { WorkerPayroll } from './Phase4'
+import {readPayroll,summarizeWorker} from './phase4-data'
+import {money} from './phase3-data'
 import {
   addWorker, deleteUnusedWorker, assignGroup, createGroup, deleteEmptyGroup, editWorker, ensureDay,
   getDay, listAttendance, listGroups, listWorkers, markAbsent, markPresent,
@@ -31,6 +33,8 @@ const emptyForm: WorkerForm = { full_name: '', phone: '', notes: '' }
 
 export function WorkerRegister({initialView='register',startNew=false}:{initialView?:'register'|'payroll';startNew?:boolean}={}) {
   const [workers, setWorkers] = useState<Worker[]>([])
+  const [balances,setBalances]=useState<Map<string,ReturnType<typeof summarizeWorker>>|null>(null)
+  const [balanceError,setBalanceError]=useState(false)
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -45,7 +49,7 @@ export function WorkerRegister({initialView='register',startNew=false}:{initialV
 
   const refresh = useCallback(async () => {
     setLoading(true)
-    try { setWorkers(await listWorkers()); setError('') }
+    try { const ws=await listWorkers();setWorkers(ws);setError('');setBalances(null);setBalanceError(false);try{const data=await readPayroll();setBalances(new Map(ws.map(w=>[w.id,summarizeWorker(w.id,data.earnings,data.payments)])))}catch{setBalanceError(true)} }
     catch (e) { setError(message(e)) }
     finally { setLoading(false) }
   }, [])
@@ -73,32 +77,31 @@ export function WorkerRegister({initialView='register',startNew=false}:{initialV
     setBusy(true); setError('')
     try {
       await editWorker(worker.id, { full_name: worker.full_name, phone: worker.phone, notes: worker.notes, is_active })
-      await refresh()
+      setEditing(null);await refresh()
     } catch (e) { setError(message(e));throw e }
     finally { setBusy(false) }
   }
   const visible = workers.filter(w => (showArchived || w.is_active) && w.full_name.toLocaleLowerCase('fr').includes(search.toLocaleLowerCase('fr')))
   return <section className="phase2">{archive&&<ActionDialog title={archive.active?'Réactiver l’ouvrier':'Archiver l’ouvrier'} detail={archive.worker.full_name+' · Son historique reste conservé.'} danger={!archive.active} onClose={()=>setArchive(null)} onConfirm={()=>setActive(archive.worker,archive.active)}/>} {remove&&<ActionDialog title="Supprimer la fiche" detail={remove.full_name+" : possible uniquement sans historique. Sinon, archive cet ouvrier."} danger onClose={()=>setRemove(null)} onConfirm={async()=>{await deleteUnusedWorker(remove.id);setEditing(null);await refresh()}}/>}
-    <div className="worker-tabs" role="group" aria-label="Ouvriers et paiements"><button type="button" className={view==='register'?'selected':''} onClick={()=>setView('register')}>Registre</button><button type="button" className={view==='payroll'?'selected':''} onClick={()=>setView('payroll')}>Paies et avances</button></div>
+    <div className="worker-tabs" role="group" aria-label="Ouvriers et paiements"><button type="button" aria-pressed={view==='register'} className={view==='register'?'selected':''} onClick={()=>{setView('register');void refresh()}}>Registre</button><button type="button" aria-pressed={view==='payroll'} className={view==='payroll'?'selected':''} onClick={()=>{setPayWorker('');setView('payroll')}}>Paies et avances</button></div>
     {view==='register' && <>
-    <div className="section-bar"><div><h2>Registre</h2></div><button className="small-action" onClick={() => beginEdit('new')}><Plus size={17}/> Ajouter</button></div>
-    <div className="mini-summary"><span><strong>{workers.filter(w => w.is_active).length}</strong> actifs</span><span><strong>{workers.filter(w => !w.is_active).length}</strong> archivés</span></div>
+    <div className="ot-register-summary"><span>{workers.filter(w => w.is_active).length} actifs · {workers.filter(w => !w.is_active).length} archivés</span><button type="button" className="small-action" onClick={() => beginEdit('new')}><Plus size={18}/> Ajouter</button></div>
     {error && <p className="data-error" role="alert">{error}</p>}
     <label className="field-search field-worker-search"><Search size={18}/><input type="search" placeholder="Chercher un ouvrier…" aria-label="Rechercher un ouvrier" value={search} onChange={e=>setSearch(e.target.value)}/><span>{visible.length}</span></label>
-    {editing && <ModalSheet title={editing==='new'?'Nouvel ouvrier':editing.full_name} accessibleName="Fiche ouvrier" busy={busy} onClose={()=>setEditing(null)}><form className="editor" onSubmit={submit}>
+    {editing && <ModalSheet title={editing==='new'?'Nouvel ouvrier':editing.full_name} accessibleName="Fiche ouvrier" busy={busy} onClose={()=>setEditing(null)}>{editing!=='new'&&<div className="ot-worker-profile"><span className="ot-profile-avatar">{editing.full_name.slice(0,1).toUpperCase()}</span><div><span>{editing.is_active?'Ouvrier actif':'Ouvrier archivé'}</span><strong>{balances?.has(editing.id)?money(balances.get(editing.id)!.due):'—'}</strong><small>Solde net</small></div></div>}<form className="editor" onSubmit={submit}>
       <label htmlFor="worker-name">Nom et prénom *</label><input id="worker-name" required minLength={2} maxLength={120} value={form.full_name} onChange={e => setForm(f => ({ ...f, full_name: e.target.value }))} placeholder="Ex. Ahmed Benali"/>
       <label htmlFor="worker-phone">Téléphone (facultatif)</label><input id="worker-phone" type="tel" maxLength={40} value={form.phone} onChange={e => setForm(f => ({ ...f, phone: e.target.value }))} placeholder="06..."/>
       <label htmlFor="worker-notes">Remarques (facultatives)</label><textarea id="worker-notes" maxLength={500} rows={2} value={form.notes} onChange={e => setForm(f => ({ ...f, notes: e.target.value }))} placeholder="Détails utiles"/>
       {error&&<p role="alert" className="data-error">{error}</p>}<div className="editor-buttons"><button type="button" className="text-action" disabled={busy} onClick={() => setEditing(null)}>Annuler</button><button className="small-action" disabled={busy} type="submit"><Save size={16}/> Enregistrer</button></div>
-    </form>{editing!=="new"&&<button type="button" className="field-primary" disabled={busy} onClick={()=>{setPayWorker(editing.id);setEditing(null);setView('payroll')}}>Voir les paiements et le solde</button>}{editing!=="new"&&<button className="field-destructive" type="button" disabled={busy} onClick={()=>{setRemove(editing);setEditing(null)}}><Trash2 size={17}/> Supprimer cette fiche</button>}</ModalSheet>}
+    </form>{editing!=="new"&&<button type="button" className="field-primary" disabled={busy} onClick={()=>{setPayWorker(editing.id);setEditing(null);setView('payroll')}}>Voir les paiements et le solde</button>}{editing!=="new"&&<button className="field-quiet-button ot-profile-archive" type="button" disabled={busy} onClick={()=>{setArchive({worker:editing,active:!editing.is_active});setEditing(null)}}>{editing.is_active?<Archive size={17}/>:<RotateCcw size={17}/>} {editing.is_active?'Archiver l’ouvrier':'Réactiver l’ouvrier'}</button>}{editing!=="new"&&<button className="field-destructive" type="button" disabled={busy} onClick={()=>{setRemove(editing);setEditing(null)}}><Trash2 size={17}/> Supprimer cette fiche</button>}</ModalSheet>}
     <label className="simple-toggle"><input type="checkbox" checked={showArchived} onChange={e => setShowArchived(e.target.checked)}/> Afficher les ouvriers archivés</label>
+    {balanceError&&<p className="data-error" role="status">Soldes indisponibles. <button type="button" onClick={()=>void refresh()}>Actualiser</button></p>}
     {loading ? <p className="quiet">Chargement…</p> : visible.length === 0 ? <div className="muted-panel">Aucun résultat. Ajoute un ouvrier ou modifie la recherche.</div> : <div className="work-list">
-      {visible.map(worker => <div className="work-row" key={worker.id}>
+      {visible.map(worker => {const due=balances?.get(worker.id)?.due;return <div className="work-row" key={worker.id}><button type="button" className="ot-worker-row-button" aria-label={`Modifier ${worker.full_name}`} onClick={()=>beginEdit(worker)}>
         <span className="circle-initial">{worker.full_name.slice(0,1).toUpperCase()}</span>
-        <div className="work-person"><button className="v2-name" type="button" onClick={()=>beginEdit(worker)}>{worker.full_name}</button><small>{worker.is_active ? (worker.phone || 'Ouvrier actif') : 'Archivé · historique conservé'}</small></div>
-        <button className="icon-action" aria-label={`Modifier ${worker.full_name}`} title="Ouvrir la fiche" onClick={() => beginEdit(worker)}><ChevronRight size={20}/></button>
-        <button disabled={busy} className="icon-action" aria-label={worker.is_active ? 'Archiver' : 'Réactiver'} title={worker.is_active ? 'Archiver' : 'Réactiver'} onClick={()=>setArchive({worker,active:!worker.is_active})}>{worker.is_active ? <Archive size={17}/> : <RotateCcw size={17}/>}</button>
-      </div>)}
+        <span className="ot-worker-name"><strong>{worker.full_name}</strong><small>{!worker.is_active?'Archivé':worker.phone||'Ouvrier actif'}</small></span>
+        <span className="ot-worker-due"><strong className={due!==undefined&&due<0?'payroll-negative':''}>{due===undefined?'—':money(Math.abs(due))}</strong><small>{due===undefined?'Solde inconnu':due<0?'Avance nette':due===0?'À jour':'À payer'}</small></span><ChevronRight size={16}/>
+      </button></div>})}
     </div>}
     <details className="ot-disclosure ot-earnings-disclosure"><summary>Gains cumulés de l’équipe</summary><WorkerEarningsSummary workers={workers}/></details>
     </>}

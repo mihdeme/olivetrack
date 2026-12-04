@@ -1,6 +1,6 @@
 import {ModalSheet} from './ModalSheet'
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
-import { ArrowLeft, ArrowRight, CalendarDays, Check, CheckCheck, CircleDollarSign, Clock3, Trash2, Layers3, Pencil, Plus, Search, Sprout, UsersRound } from 'lucide-react'
+import { ArrowLeft, ArrowRight, CalendarDays, ChevronRight, Ellipsis, Check, CheckCheck, CircleDollarSign, Clock3, Trash2, Layers3, Pencil, Plus, Search, Sprout, UsersRound } from 'lucide-react'
 import {ActionDialog} from './ActionDialog'
 import { copyPreviousTeam, deleteEmptyDay, listWorkers, getDay, ensureDay, listGroups, listAttendance, createGroup, renameGroup, deleteEmptyGroup, type Worker, type WorkDay, type HarvestGroup, type Attendance } from './phase2-data'
 import { bulkAttendance, listIndividualCompensations, type IndividualCompensation } from './phase45-data'
@@ -45,6 +45,7 @@ export function FieldDay({initialTab='pointage'}:{initialTab?:Tab}={}){
  const assignmentRef=useRef<HTMLDivElement>(null)
  const [assignSearch,setAssignSearch]=useState('')
  const [assignFilter,setAssignFilter]=useState('all')
+ const [toolsOpen,setToolsOpen]=useState(false)
  const [dayAction,setDayAction]=useState<'copy'|'delete'|null>(null)
  const [confirmation,setConfirmation]=useState<{title:string;detail:string;danger?:boolean;task:()=>Promise<void>}|null>(null)
  const [rename,setRename]=useState<{id:string;name:string}|null>(null)
@@ -66,7 +67,7 @@ export function FieldDay({initialTab='pointage'}:{initialTab?:Tab}={}){
   }catch(e){if(version===refreshVersion.current){setDay(null);setAttendance([]);setGroups([]);setHarvests([]);setIndividual([]);setExtra(null);setError(message(e))}}finally{if(version===refreshVersion.current)setLoading(false)}
  },[date])
  useEffect(()=>{void refresh()},[refresh])
- useEffect(()=>{setSelected([]);setSelectMode(false);setSearch('');setFilter('all');setEditing(null);setUndoPresence(null);setConfirmation(null);setRename(null);setAssignSearch('');setAssignFilter('all')},[date])
+ useEffect(()=>{setSelected([]);setSelectMode(false);setSearch('');setFilter('all');setEditing(null);setUndoPresence(null);setConfirmation(null);setRename(null);setToolsOpen(false);setAssignSearch('');setAssignFilter('all')},[date])
  async function perform(task:()=>Promise<void>,propagate=false){
   setBusy(true);setError('');setUndoPresence(null)
   try{await task();await refresh();setSelected([])}
@@ -122,25 +123,25 @@ export function FieldDay({initialTab='pointage'}:{initialTab?:Tab}={}){
  const earningsTotal=harvests.reduce((s,h)=>s+h.total_cents,0)+individual.reduce((s,x)=>s+x.amount_cents,0)
  const individualRows=attendance.filter(a=>!a.group_id).map(a=>({worker:workers.find(w=>w.id===a.worker_id),pay:individual.find(x=>x.worker_id===a.worker_id)})).filter((x):x is {worker:Worker,pay:IndividualCompensation|undefined}=>Boolean(x.worker))
  return <div className="field-day" data-tab={tab}>{confirmation&&<ActionDialog title={confirmation.title} detail={confirmation.detail} danger={confirmation.danger} onClose={()=>setConfirmation(null)} onConfirm={()=>perform(confirmation.task,true)}/>} {rename&&<RenameGroupDialog name={rename.name} onClose={()=>setRename(null)} onSave={name=>perform(()=>renameGroup(rename.id,name),true)}/>} {dayAction&&<ActionDialog title={dayAction==="copy"?"Reprendre les groupes de la veille":"Supprimer la journée vide"} detail={dayAction==="copy"?"Les ouvriers actifs et leurs groupes seront repris, sans salaire ni sac. La journée doit être vide.":"Aucun groupe, présence ni production ne doit rester."} danger={dayAction==="delete"} onClose={()=>setDayAction(null)} onConfirm={async()=>{if(dayAction==="copy")await copyPreviousTeam(date);else if(day)await deleteEmptyDay(day.id);await refresh()}}/>}
-  <section className="field-hero">
-   <div className="field-hero-top"><span className="field-kicker">Journée de travail</span><span className="field-status"><span/> {loading?'Chargement':dayReady?'À jour':'Non synchronisé'}</span></div>
-   <div className="field-date-row"><button className="field-icon on-dark" disabled={busy||loading||Boolean(editing)} onClick={()=>setDate(d=>adjacentDate(d,-1))} aria-label="Jour précédent"><ArrowLeft size={20}/></button>
+  <div className="field-date-row ot-day-date"><button className="field-icon on-dark" disabled={busy||loading||Boolean(editing)} onClick={()=>setDate(d=>adjacentDate(d,-1))} aria-label="Jour précédent"><ArrowLeft size={20}/></button>
      <label className="field-date-label"><CalendarDays size={17}/><span className="ot-date-text" aria-hidden="true">{formatDate(date)}</span><input aria-label="Date de récolte" type="date" disabled={busy||loading||Boolean(editing)} value={date} onChange={e=>e.target.value&&setDate(e.target.value)}/></label>
      <button className="field-icon on-dark" disabled={busy||loading||Boolean(editing)} onClick={()=>setDate(d=>adjacentDate(d,1))} aria-label="Jour suivant"><ArrowRight size={20}/></button></div>
-   <div className="field-hero-stats"><div><span>Présents</span><strong>{attendance.length}<small> / {activeWorkers.length}</small></strong></div><div><span>Sacs enregistrés</span><strong>{groupSacks+soloSacks+(extra?.sacks??0)}</strong></div><div><span>Gains de la journée</span><strong>{money(earningsTotal)}</strong></div></div>
+  <section className="field-hero ot-day-hero">
+   <div className="field-hero-stats"><div><span>Présents</span><strong>{dayReady?attendance.length:'—'}<small> / {dayReady?activeWorkers.length:'—'}</small></strong></div><div><span>Sacs</span><strong>{dayReady?groupSacks+soloSacks+(extra?.sacks??0):'—'}</strong></div><div><span>Gains du jour</span><strong>{dayReady?money(earningsTotal):'—'}</strong></div></div>
+   <div className="ot-day-progress" role="progressbar" aria-label="Progression des présences" aria-valuemin={0} aria-valuemax={100} aria-valuenow={dayReady&&activeWorkers.length?Math.round(attendance.length/activeWorkers.length*100):0}><span style={{width:(dayReady&&activeWorkers.length?attendance.length/activeWorkers.length*100:0)+'%'}}/></div>
   </section>
   <nav className="field-segments" aria-label="Opérations de la journée">
    {([{id:'pointage',label:'Pointage',icon:CheckCheck},{id:'groupes',label:'Groupes',icon:Layers3},{id:'gains',label:'Production',icon:CircleDollarSign},{id:'stock',label:'Stock',icon:Package}] as const).map(t=>{
-    const Icon=t.icon;return <button type="button" key={t.id} onClick={()=>{setTab(t.id);setSelected([]);setSelectMode(false)}} className={tab===t.id?'active':''}><Icon size={17}/>{t.label}</button>
+    const Icon=t.icon;return <button type="button" key={t.id} onClick={()=>{setTab(t.id);setSelected([]);setSelectMode(false)}} aria-current={tab===t.id?'page':undefined} className={tab===t.id?'active':''}><Icon size={17}/>{t.label}</button>
    })}
   </nav>
   {error&&<p className="data-error" role="alert">{error}</p>}
   {loading?<div className="field-empty">Synchronisation des données…</div>:!dayReady?<div className="field-empty"><button type="button" className="field-quiet-button" onClick={()=>void refresh()}>Réessayer la synchronisation</button></div>:tab==='pointage'?<section className="field-panel">
-   <div className="field-heading ot-roster-heading"><h2>Présences <small>{attendance.length}/{activeWorkers.length}</small></h2><button className="field-quiet-button" aria-pressed={selectMode} onClick={()=>{setSelectMode(v=>!v);setSelected([])}}>{selectMode?'Terminer':'Sélection multiple'}</button></div>
+   <div className="field-heading ot-roster-heading"><h2>Présences</h2><div className="ot-roster-actions"><button className="field-quiet-button" aria-pressed={selectMode} onClick={()=>{setSelectMode(v=>!v);setSelected([])}}>{selectMode?'Terminer':'Sélection multiple'}</button><button type="button" className="ot-shell-icon" aria-label="Actions de la journée" onClick={()=>setToolsOpen(true)}><Ellipsis size={23}/></button></div></div>
    {undoPresence&&<div className="v2-notice" role="status"><span>{undoPresence.name} marqué présent</span><button disabled={busy||loading} onClick={()=>void perform(()=>bulkAttendance({dayId:undoPresence.dayId,workerIds:[undoPresence.workerId],action:"absent"}))}>Annuler</button></div>}
-   <details className="ot-day-tools"><summary>Actions de la journée</summary><div className="v2-group-actions"><button disabled={busy||loading} onClick={()=>void copyPrevious()}>Reprendre les présents de la veille</button><button disabled={busy||loading||attendance.length>0||groups.length>0||Boolean(extra)} onClick={()=>setDayAction("copy")}>Reprendre les groupes</button>{day&&attendance.length===0&&groups.length===0&&!extra&&<button disabled={busy||loading} onClick={()=>setDayAction("delete")}>Supprimer la journée vide</button>}</div></details>
+   {toolsOpen&&<ModalSheet title="Actions de la journée" onClose={()=>setToolsOpen(false)}><div className="ot-day-actions"><button disabled={busy||loading} onClick={()=>{setToolsOpen(false);void copyPrevious()}}>Reprendre les présents de la veille</button><button disabled={busy||loading||attendance.length>0||groups.length>0||Boolean(extra)} onClick={()=>{setToolsOpen(false);setDayAction("copy")}}>Reprendre les groupes</button>{day&&attendance.length===0&&groups.length===0&&!extra&&<button disabled={busy||loading} onClick={()=>{setToolsOpen(false);setDayAction("delete")}}>Supprimer la journée vide</button>}</div></ModalSheet>}
    <div className="field-search"><Search size={19}/><input type="search" placeholder="Rechercher parmi les ouvriers…" value={search} onChange={e=>setSearch(e.target.value)} aria-label="Rechercher un ouvrier"/><span>{visible.length}</span></div>
-   <div className="field-filters">{([{id:'all',label:'Tous'},{id:'present',label:'Présents'},{id:'absent',label:'Absents'},{id:'unassigned',label:'À affecter'}] as const).map(f=><button key={f.id} onClick={()=>setFilter(f.id)} className={filter===f.id?'active':''}>{f.label}</button>)}</div>
+   <div className="field-filters">{([{id:'all',label:'Tous'},{id:'present',label:'Présents'},{id:'absent',label:'Absents'},{id:'unassigned',label:'À affecter'}] as const).map(f=><button key={f.id} onClick={()=>setFilter(f.id)} aria-pressed={filter===f.id} className={filter===f.id?'active':''}>{f.label}</button>)}</div>
    {selectMode&&<div className="field-bulk-line"><button onClick={()=>setSelected(visible.map(w=>w.id))}>Tout sélectionner ({visible.length})</button><button onClick={()=>setSelected([])}>Effacer</button></div>}
    {selectMode&&selected.length>0&&<div className="field-bulk-bar"><strong>{selected.length} sélectionné(s)</strong><div><button disabled={busy} onClick={()=>void bulk('present')}>Présents</button><button disabled={busy} onClick={()=>void bulk('absent')}>Absents</button>{groups.length>0&&<select aria-label="Affecter au groupe" disabled={busy} value="" onChange={e=>e.target.value&&void bulk('assign',e.target.value)}><option value="">Affecter présents au groupe…</option>{groups.map(g=><option value={g.id} key={g.id}>{g.name}</option>)}</select>}</div></div>}
    <div className="field-roster">{visible.map(w=>{
@@ -148,21 +149,21 @@ export function FieldDay({initialTab='pointage'}:{initialTab?:Tab}={}){
     const group=groups.find(g=>g.id===row?.group_id)
     const hasPay=individual.some(x=>x.worker_id===w.id)
     return <div className="field-person" key={w.id}>
-      <span className="field-avatar">{w.full_name.slice(0,1).toUpperCase()}</span>
-      <button type="button" className="field-person-name field-person-edit" aria-label={'Modifier le statut de '+w.full_name} disabled={!day||busy||loading} onClick={()=>setEditing(w)}><strong>{w.full_name}</strong><small>{!row?'Absent':group?.name??(hasPay?'Rémunération individuelle':'Présent · sans groupe')}</small></button>
+      
+      <button type="button" className="field-person-name field-person-edit" aria-label={'Modifier le statut de '+w.full_name} disabled={!day||busy||loading} onClick={()=>setEditing(w)}><span className="ot-person-copy"><strong>{w.full_name}</strong><small>{!row?'Absent':group?.name??(hasPay?'Rémunération individuelle':'Présent · sans groupe')}</small></span><ChevronRight className="ot-person-chevron" size={16}/></button>
       {selectMode?<input type="checkbox" aria-label={'Sélectionner '+w.full_name} checked={selected.includes(w.id)} onChange={e=>setSelected(ids=>e.target.checked?[...ids,w.id]:ids.filter(id=>id!==w.id))}/>:
-      <button disabled={busy} className={row?'field-present active':'field-present'} aria-pressed={Boolean(row)} aria-label={(row?'Marquer absent : ':'Marquer présent : ')+w.full_name} onClick={()=>void changePresence(w.id)}>{row?<Check size={18}/>:<Plus size={18}/>}<span>{row?'Présent':'Pointer'}</span></button>}
+      <button disabled={busy} className={row?'field-present active':'field-present'} aria-pressed={Boolean(row)} aria-label={(row?'Marquer absent : ':'Marquer présent : ')+w.full_name} onClick={()=>void changePresence(w.id)}>{row?<Check size={18}/>:<Plus size={18}/>}<span className="ot-sr-only">{row?'Présent':'Pointer'}</span></button>}
     </div>
    })}</div>
-   {visible.length===0&&<div className="field-empty">Aucun ouvrier ne correspond à ce filtre.</div>}
+   {visible.length===0&&<div className="field-empty">{activeWorkers.length===0?'Ajoute tes ouvriers dans le registre pour commencer le pointage.':'Aucun ouvrier ne correspond à ce filtre.'}</div>}
 
   </section>:tab==='groupes'?<section className="field-panel">
-   <div className="field-heading"><div><span className="field-kicker">ORGANISATION</span><h3>Groupes de récolte</h3></div><span className="field-count">{groups.length} groupes</span></div>
+   <div className="field-heading"><h3>Groupes de récolte</h3><span className="field-count">{groups.length} groupes</span></div>
    <form className="field-inline" onSubmit={e=>void createNewGroup(e)}><input value={groupName} maxLength={80} placeholder="Nom du nouveau groupe" onChange={e=>setGroupName(e.target.value)}/><button disabled={busy||!groupName.trim()} type="submit"><Plus size={17}/> Créer</button></form>
    <button type="button" className="field-quiet-button ot-assignment-jump" onClick={()=>assignmentRef.current?.scrollIntoView({block:'start'})}>Affecter les présents · {attendance.length} <ArrowRight size={16}/></button><div className="field-group-cards">{groups.map(g=>{
     const members=attendance.filter(a=>a.group_id===g.id)
     return <div className="field-group-card" key={g.id}><div><span className="field-group-icon"><UsersRound size={20}/></span><div><strong>{g.name}</strong><small>{members.length} ouvriers · {harvests.some(h=>h.group_id===g.id)?'Récolte enregistrée':'En cours'}</small></div></div>
-    <div className="v2-group-actions"><button disabled={busy} onClick={()=>setRename({id:g.id,name:g.name})}><Pencil size={16}/> Renommer</button><button disabled={busy||members.length>0||harvests.some(h=>h.group_id===g.id)} onClick={()=>setConfirmation({title:'Supprimer le groupe',detail:'Supprimer « '+g.name+' » ? Seuls les groupes vides peuvent être supprimés.',danger:true,task:()=>deleteEmptyGroup(g.id)})}><Trash2 size={16}/> Supprimer</button></div>
+    <details className="ot-group-manage"><summary>Gérer le groupe <ChevronRight size={15}/></summary><div className="v2-group-actions"><button disabled={busy} onClick={()=>setRename({id:g.id,name:g.name})}><Pencil size={16}/> Renommer</button><button disabled={busy||members.length>0||harvests.some(h=>h.group_id===g.id)} onClick={()=>setConfirmation({title:'Supprimer le groupe',detail:'Supprimer « '+g.name+' » ? Seuls les groupes vides peuvent être supprimés.',danger:true,task:()=>deleteEmptyGroup(g.id)})}><Trash2 size={16}/> Supprimer</button></div></details>
     <details className="ot-disclosure"><summary>Voir les {members.length} membres</summary><div className="field-group-members">{members.map(m=><span key={m.id}>{workers.find(w=>w.id===m.worker_id)?.full_name}</span>)}</div></details></div>
    })}</div>
    {groups.length===0&&<div className="field-empty">Crée ton premier groupe pour cette date.</div>}
@@ -174,7 +175,7 @@ export function FieldDay({initialTab='pointage'}:{initialTab?:Tab}={}){
    })}</div>
    {attendance.length===0?<div className="field-empty">Pointe d’abord la présence des ouvriers.</div>:assignmentRows.length===0&&<div className="field-empty">Aucun présent ne correspond à ce filtre.</div>}
   </section>:tab==='stock'?<StockPanel date={date}/>:<section className="field-panel">
-   <div className="field-heading"><div><span className="field-kicker">PRODUCTION & RÉMUNÉRATIONS</span><h3>Comptabiliser les gains</h3></div></div>
+   <div className="field-heading"><h3>Production et gains</h3></div>
 
    <div className="field-mode-summary"><div><Layers3 size={18}/><span>Collectif au sac</span><strong>{money(harvests.reduce((s,x)=>s+x.total_cents,0))}</strong></div><div><Sprout size={18}/><span>Individuel / journée</span><strong>{money(individual.reduce((s,x)=>s+x.amount_cents,0))}</strong></div></div>
    <h4 className="field-subheading">Récolte collective au sac</h4>
@@ -187,7 +188,6 @@ export function FieldDay({initialTab='pointage'}:{initialTab?:Tab}={}){
    <p className="field-footnote"><Clock3 size={16}/> Les montants sont des gains acquis, pas des paiements réellement effectués.</p>
   </section>}
   {!loading&&dayReady&&editing&&day&&<WorkerStatusSheet key={editing.id+'-'+date} worker={editing} day={day} attendance={attendance.find(a=>a.worker_id===editing.id)} individual={individual.find(x=>x.worker_id===editing.id)} groups={groups} extra={extra} lockedGroupIds={harvests.map(h=>h.group_id)} onClose={()=>setEditing(null)} onSaved={refresh}/>}
-  <footer className="field-bottom-note">OliveTrack <span>·</span> Field Edition</footer>
  </div>
 }
 

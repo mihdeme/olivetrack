@@ -98,7 +98,7 @@ export function Workspace({ user, onLogout }: { user: User; onLogout: () => void
     <header className="topbar"><Brand /><div className="ot-header-actions">{screen!=='accueil'&&<button type="button" className="ot-shell-icon" aria-label="Nouvelle opération" onClick={()=>setQuick(true)}><Plus size={22}/></button>}<button type="button" className="ot-shell-icon ot-settings" aria-label="Paramètres" onClick={()=>setSettings(true)}><Settings size={20} strokeWidth={1.8}/></button></div></header>
     <main className="content">
       
-      {screen!=='accueil'&&<h1>{screen==='recolte'?'Récolte':current.heading}</h1>}
+      {screen!=='accueil'&&<h1>{screen==='recolte'?'Récolte':screen==='ouvriers'?'Ouvriers':current.heading}</h1>}
       
       {screen === 'accueil' && <HomeEdition onNavigate={navigate} onToday={navigateToday} onStock={()=>navigate('recolte','stock')} onQuick={()=>setQuick(true)}/>}
       {screen === 'ouvriers' && <WorkerRegister key={routeHash(route)} initialView={route.sub==='payroll'?'payroll':'register'} startNew={route.sub==='new'}/>}

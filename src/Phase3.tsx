@@ -53,7 +53,7 @@ function GroupRecord({ group, members, harvest, earnings, extra, onSaved } : {
   return <div className="harvest-card">{confirmation&&<ActionDialog title={confirmation.sacks===0?'Remettre les sacs à zéro':'Modifier la récolte'} detail={confirmation.sacks===0?'Les rémunérations calculées de ce groupe seront supprimées et sa composition déverrouillée.':'Les rémunérations de ce groupe seront recalculées.'} danger={confirmation.sacks===0} onClose={()=>setConfirmation(null)} onConfirm={()=>save(confirmation,true)}/>}
     <div className="harvest-card-top">
       <div><strong>{group.name}</strong><small>{members.length} ouvrier(s) affecté(s)</small></div>
-      {harvest ? <span className="saved-chip"><LockKeyhole size={13}/> Enregistré · groupe verrouillé</span> : <span className="draft-chip">Non enregistré</span>}
+      {harvest ? <span className="saved-chip"><LockKeyhole size={13}/> Enregistré</span> : <span className="draft-chip">Non enregistré</span>}
     </div>
     <form className="harvest-form" onSubmit={submit}>
       <label>Sacs récoltés<input type="number" inputMode="numeric" min={0} max={100000} step={1} required value={sacks} onChange={e => setSacks(e.target.value)}/></label>

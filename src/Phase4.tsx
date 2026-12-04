@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
-import { Banknote, BookOpenText, CalendarDays, CheckCircle2, RotateCcw, ShieldAlert } from 'lucide-react'
+import { Banknote, BookOpenText, CalendarDays, CheckCircle2, RotateCcw, ShieldAlert, ChevronLeft, ChevronRight, Search } from 'lucide-react'
 import {WeeklyBatch} from './WeeklyBatch'
 import {EditPaymentDialog} from './EditTransaction'
 import {ActionDialog} from './ActionDialog'
@@ -23,8 +23,6 @@ export function WorkerPayroll({ workers,initialWorkerId='' }: { workers:Worker[]
   const [payments,setPayments] = useState<WorkerPayment[]>([])
   const [earnings,setEarnings] = useState<WorkerEarning[]>([])
   const [selected,setSelected] = useState(initialWorkerId)
-  const editorRef=useRef<HTMLElement>(null)
-  const searchRef=useRef<HTMLInputElement>(null)
   const [batch,setBatch]=useState(false)
   const [onlyDue,setOnlyDue]=useState(false)
   const [confirmPayment,setConfirmPayment]=useState(false)
@@ -56,10 +54,7 @@ export function WorkerPayroll({ workers,initialWorkerId='' }: { workers:Worker[]
     finally { setLoading(false) }
   },[])
   useEffect(()=>{void refresh()},[refresh])
-  useEffect(()=>{
-    if(!workers.some(w=>w.id===selected) && workers.length>0)
-      setSelected(workers.find(w=>w.is_active)?.id ?? workers[0].id)
-  },[workers,selected])
+  useEffect(()=>{if(selected&&workers.length&&!workers.some(w=>w.id===selected))setSelected('')},[workers,selected])
   const selectedWorker = workers.find(w=>w.id===selected)
   const stats = useMemo(() => summarizeWorker(selected,earnings,payments),[selected,earnings,payments])
   const totals = useMemo(() => workers.reduce((acc,w)=>{
@@ -109,30 +104,23 @@ export function WorkerPayroll({ workers,initialWorkerId='' }: { workers:Worker[]
     clearRequest()
   }
   return <section className="payroll">{confirmPayment&&<ActionDialog title="Confirmer le paiement réel" detail={`${selectedWorker?.full_name??'Ouvrier'} · ${money(inputCents??0)} · ${date} · ${paymentLabels[kind]}. Confirme uniquement si l’argent a réellement été remis.`} onClose={()=>setConfirmPayment(false)} onConfirm={()=>savePayment(true)}/>} {abandon&&<ActionDialog title="Abandonner la tentative" detail="Le paiement a peut-être déjà été enregistré. Vérifie son historique avant de ressaisir." danger onClose={()=>setAbandon(false)} onConfirm={async()=>{pendingPayment.current=null;setUncertain(false);clearRequest();setAmount('');await refresh()}}/>} {batch&&<WeeklyBatch date={date} candidates={candidates} onClose={()=>{setBatch(false);void refresh()}} onSaved={refresh}/>}{edit&&<EditPaymentDialog payment={edit} name={selectedWorker?.full_name??"Ouvrier"} onClose={()=>{setEdit(null);void refresh()}} onSaved={refresh}/>}{cancel&&<ActionDialog title="Annuler le paiement" detail={money(cancel.amount_cents)+" · "+cancel.payment_date+". Le montant sera retiré des paiements nets, sans effacer l’historique."} reason danger onClose={()=>setCancel(null)} onConfirm={why=>cancelPayment(cancel,why)}/>}
-    <div className="section-bar"><div><h2><Banknote size={20}/> Avances et paiements</h2></div></div>
-    <div className="payroll-metrics">
-      <div><span>Gagné</span><strong>{loading||loadFailed?'—':money(totals.earned)}</strong></div>
-      <div><span>Versé net</span><strong>{loading||loadFailed?'—':money(totals.paid)}</strong></div>
-      <div><span>Solde global</span><strong>{loading||loadFailed?'—':money(totals.due)}</strong></div>
-    </div>
-    <details className="ot-disclosure"><summary>Comprendre les soldes</summary><p className="quiet">Un solde négatif signifie qu’une avance reste à récupérer sur les gains futurs, ou qu’une correction des gains est nécessaire.</p></details>
+    {!selectedWorker&&<div className="ot-payroll-hero"><div className="ot-payroll-hero-main"><span>Solde global net</span><Banknote size={21}/><strong>{loading||loadFailed?'—':money(totals.due)}</strong></div><div className="ot-payroll-hero-breakdown"><div><span>Gains acquis</span><strong>{loading||loadFailed?'—':money(totals.earned)}</strong></div><div><span>Versé net</span><strong>{loading||loadFailed?'—':money(totals.paid)}</strong></div></div></div>}
     {error && <p className="data-error" role="alert">{error}</p>}
     {success && <p className="payroll-success" role="status"><CheckCircle2 size={17}/>{success}</p>}
     {loading ? <p className="quiet">Chargement du journal…</p> : loadFailed ? <button type="button" className="field-quiet-button" onClick={()=>void refresh()}>Réessayer le chargement</button> : workers.length===0 ? <div className="muted-panel">Ajoute d'abord des ouvriers dans le registre.</div> : <>
-      <label className="ot-pay-date" htmlFor="pay-date">Date réelle du versement<input id="pay-date" disabled={busy||uncertain} type="date" required value={date} onChange={e=>{if(e.target.value){setDate(e.target.value);clearRequest()}}}/></label>
-      <button type="button" className="field-primary" disabled={busy||uncertain||!date||!candidates.length} onClick={()=>setBatch(true)}>Paie collective · {candidates.length} à régler</button><section className="payroll-worker-choices">
+      <label className="ot-pay-date" htmlFor="pay-date"><span>Date réelle du versement</span><span className="ot-pay-date-control"><CalendarDays size={17}/><span aria-hidden="true">{new Date(date+'T12:00:00').toLocaleDateString('fr-FR',{day:'numeric',month:'short',year:'numeric'})}</span><input id="pay-date" disabled={busy||uncertain} type="date" required value={date} onChange={e=>{if(e.target.value){setDate(e.target.value);clearRequest()}}}/></span></label>
+      <button type="button" className="field-primary" disabled={busy||uncertain||!date||!candidates.length} onClick={()=>setBatch(true)}><Banknote size={20}/> Paie collective · {candidates.length} à régler</button>{!selectedWorker&&<section className="payroll-worker-choices">
         <h3>Soldes par ouvrier</h3>
-        <p>Choisis un ouvrier pour une paie, une avance ou un solde de départ.</p>
-        <label className="field-search"><input ref={searchRef} type="search" aria-label="Rechercher un ouvrier à payer" placeholder="Rechercher un ouvrier" value={search} onChange={e=>setSearch(e.target.value)}/></label><label className="ot-due-filter"><input type="checkbox" checked={onlyDue} onChange={e=>setOnlyDue(e.target.checked)}/> Uniquement les soldes positifs</label><div className="payroll-worker-grid">{workers.filter(w=>w.full_name.toLocaleLowerCase("fr").includes(search.toLocaleLowerCase("fr"))&&(!onlyDue||summarizeWorker(w.id,earnings,payments).due>0)).map(w => {
+        <label className="field-search"><Search size={18}/><input type="search" aria-label="Rechercher un ouvrier à payer" placeholder="Rechercher un ouvrier" value={search} onChange={e=>setSearch(e.target.value)}/></label><label className="ot-due-filter"><input type="checkbox" checked={onlyDue} onChange={e=>setOnlyDue(e.target.checked)}/> Uniquement les soldes positifs</label><div className="payroll-worker-grid">{workers.filter(w=>w.full_name.toLocaleLowerCase("fr").includes(search.toLocaleLowerCase("fr"))&&(!onlyDue||summarizeWorker(w.id,earnings,payments).due>0)).map(w => {
           const ws = summarizeWorker(w.id,earnings,payments)
-          return <button type="button" key={w.id} disabled={busy||uncertain} className={selected===w.id?'chosen':''} onClick={()=>{setSelected(w.id);setAmount('');setNote('');clearRequest();editorRef.current?.scrollIntoView({block:'start'})}}>
+          return <button type="button" key={w.id} disabled={busy||uncertain} className={selected===w.id?'chosen':''} onClick={()=>{setSelected(w.id);setAmount('');setNote('');clearRequest();window.scrollTo(0,0)}}>
             <span>{w.full_name}{!w.is_active?' (archivé)':''}</span>
-            <strong className={ws.due<0?'payroll-negative':''}>{money(ws.due)}</strong>
+            <strong className={ws.due<0?'payroll-negative':''}>{money(ws.due)}</strong><ChevronRight size={15}/>
           </button>
         })}</div>
-      </section>
-      <section className="editor payroll-editor" ref={editorRef}>
-        <div className="ot-pay-worker-heading"><h3>Versement individuel</h3><button type="button" className="field-quiet-button" disabled={busy||uncertain} onClick={()=>{searchRef.current?.scrollIntoView({block:'center'});searchRef.current?.focus({preventScroll:true})}}>Changer</button></div><p className="ot-selected-worker">{selectedWorker?.full_name??'Choisis un ouvrier'}</p>
+      </section>}
+      {selectedWorker&&<><section className="editor payroll-editor">
+        <button type="button" className="ot-pay-back" disabled={busy||uncertain} onClick={()=>{setSelected('');setAmount('');setNote('');clearRequest();window.scrollTo(0,0)}}><ChevronLeft size={18}/> Tous les ouvriers</button><h3 className="ot-selected-worker">{selectedWorker.full_name}</h3>
         <div className="payroll-balance">
           <div><small>Gagné</small><strong>{money(stats.earned)}</strong></div>
           <div><small>Déjà versé</small><strong>{money(stats.paid)}</strong></div>
@@ -150,12 +138,6 @@ export function WorkerPayroll({ workers,initialWorkerId='' }: { workers:Worker[]
         </form>
         {kind==='final' && <p className="quiet"><ShieldAlert size={15}/> Le solde de départ est un type de paiement. Archive séparément l'ouvrier dans le registre après son départ.</p>}
       </section>
-
-      <details className="payroll-weekly ot-disclosure"><summary>Récapitulatif de la paie hebdomadaire</summary>
-        <h3><CalendarDays size={18}/> Paie hebdomadaire — {date}</h3>
-        <p>Montants enregistrés comme « Paie du mercredi » à cette date (les paiements exceptionnels peuvent avoir une autre date). Pour la feuille de signatures A4, voir la phase 6.</p>
-        <div className="payroll-weekly-total"><span>{dailyWeekly.length} versement(s) valide(s)</span><strong>{money(paidWeekly)}</strong></div>
-      </details>
       <section className="payroll-history">
         <h3><BookOpenText size={18}/> Historique de {selectedWorker?.full_name}</h3>
         {workerPayments.length===0?<p className="quiet">Aucun versement enregistré pour cet ouvrier.</p>:
@@ -167,7 +149,9 @@ export function WorkerPayroll({ workers,initialWorkerId='' }: { workers:Worker[]
             {p.kind!=='reversal'&&!alreadyReversed.has(p.id)&&<><button type="button" className="payroll-reverse" disabled={busy||uncertain} onClick={()=>setEdit(p)}>Modifier</button><button type="button" className="payroll-reverse" disabled={busy||uncertain} onClick={()=>setCancel(p)}><RotateCcw size={13}/> Annuler</button></>}
           </div>
         </div>)}</div>}
-      </section>
+      </section></>}
+      <details className="payroll-weekly ot-disclosure"><summary>Récapitulatif de la paie hebdomadaire</summary><h3>Paie hebdomadaire — {date}</h3><p>Versements enregistrés comme « Paie du mercredi » à cette date. La feuille A4 est disponible dans Bilans.</p><div className="payroll-weekly-total"><span>{dailyWeekly.length} versement(s)</span><strong>{money(paidWeekly)}</strong></div></details>
+      <details className="ot-disclosure"><summary>Comprendre les soldes</summary><p className="quiet">Un solde négatif signifie qu’une avance reste à récupérer sur les gains futurs, ou qu’une correction des gains est nécessaire.</p></details>
     </>}
   </section>
 }
