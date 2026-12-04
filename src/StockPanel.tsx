@@ -80,7 +80,7 @@ export function StockPanel({date}:{date:string}){
   try{const page=await listStockMovements({offset:rows.length,sources:sourceFilters[movementFilter]});const d=await adjustmentDetails(page.rows.filter(x=>x.source==='adjustment').map(x=>x.source_id));setRows(prev=>[...prev,...page.rows]);setDetails(prev=>[...prev,...d]);setMore(page.hasMore)}catch(e){setError(msg(e))}finally{setBusy(false)}
  }
  return <section className="stock-panel"> {cancel&&<ActionDialog title="Annuler l’ajustement" detail={"Le mouvement de "+cancel.delta_sacks+" sacs sera inversé à sa date d’origine, sans supprimer l’historique. Un stock négatif reste interdit."} reason danger onClose={()=>setCancel(null)} onConfirm={async why=>{await reverseAdjustment(cancel.source_id,why);await reload()}}/>}
-  <div className="stock-card stock-dashboard"><div className="stock-heading"><span>Stock disponible aujourd’hui</span><button type="button" className="field-icon" disabled={busy} onClick={()=>void reload()} aria-label="Actualiser le stock"><RefreshCw size={18}/></button></div>
+  <div className="stock-card stock-dashboard"><div className="stock-heading"><span>Stock disponible · campagne</span><button type="button" className="field-icon" disabled={busy} onClick={()=>void reload()} aria-label="Actualiser le stock"><RefreshCw size={18}/></button></div>
    <strong className="stock-big">{summary?.enabled&&summary.unknown_deliveries===0?summary.remaining_sacks:'—'} <small>sacs</small></strong>
    {summary&&!summary.enabled&&<p>Contrôle de stock non activé. Les quantités doivent être rapprochées avant la mise en service.</p>}
    {summary&&summary.unknown_deliveries>0&&<p>{summary.unknown_deliveries} livraison(s) sans quantité à régulariser.</p>}

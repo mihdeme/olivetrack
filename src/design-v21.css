@@ -364,3 +364,13 @@
  .v2.v21 .ot-stock-history .field-empty{margin-top:8px}
  .v2.v21 .p5-balances .p5-balance-row strong{white-space:normal;max-width:40%;overflow-wrap:anywhere;text-align:right}
 }
+
+@media screen{
+ .v2.v21 .ot-cash-buyers{min-height:56px;padding:8px 12px}
+ .v2.v21 .p5 .ot-finance-summary{margin:0 0 8px}
+ .v2.v21 .p5 .ot-finance-summary summary{min-height:44px}
+ .v2.v21 .ot-cash-actions{margin:12px 0}
+ .v2.v21 .p5-section-heading .ot-shell-icon{margin-block:-4px}
+ .v2.v21 .ot-stock-history .ot-pay-date{font-size:13px;color:var(--ds-muted)}
+ .v2.v21 .stock-form .stock-date{min-width:0;width:100%;max-width:100%;box-sizing:border-box;-webkit-min-logical-width:0}
+}
