@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import type { User } from '@supabase/supabase-js'
-import { LayoutDashboard, Sprout, Users, Wallet, Printer, LogOut, ShieldCheck, LockKeyhole, ArrowRight, LoaderCircle, Leaf, AlertCircle } from 'lucide-react'
+import { LayoutDashboard, Sprout, Users, Wallet, Printer, LogOut, ShieldCheck, LockKeyhole, ArrowRight, LoaderCircle, Leaf, AlertCircle, Settings, Plus } from 'lucide-react'
 import { configured, supabase, ownerUserId } from './supabase'
 import { WorkerRegister } from './Phase2'
 import { FieldDay } from './FieldDay'
@@ -11,6 +11,8 @@ import './field-edition.css'
 import './mobile-overflow.css'
 import {readRoute,routeHash,type Route} from './navigation'
 import {QuickActions} from './QuickActions'
+import {ModalSheet} from './ModalSheet'
+import {localDay} from './home-model'
 
 type Screen = 'accueil' | 'recolte' | 'ouvriers' | 'caisse' | 'bilans'
 const tabs: { id: Screen; label: string; icon: typeof LayoutDashboard }[] = [
@@ -86,24 +88,26 @@ function SignIn({ onLogin }: { onLogin: (u: User) => void }) {
 export function Workspace({ user, onLogout }: { user: User; onLogout: () => void }) {
   const [route,setRoute]=useState<Route>(readRoute)
   const [quick,setQuick]=useState(false)
-  useEffect(()=>{const change=()=>{setRoute(readRoute());setQuick(false)};window.addEventListener('hashchange',change);return()=>window.removeEventListener('hashchange',change)},[])
+  const [settings,setSettings]=useState(false)
+  useEffect(()=>{const change=()=>{setRoute(readRoute());setQuick(false);setSettings(false)};window.addEventListener('hashchange',change);return()=>window.removeEventListener('hashchange',change)},[])
   const navigate=(screen:Screen,sub?:string)=>{const next={screen,sub};const hash=routeHash(next);if(window.location.hash!==hash)window.location.hash=hash;setRoute(next);setQuick(false);window.scrollTo(0,0)}
+  const navigateToday=(sub:'pointage'|'gains')=>{try{sessionStorage.setItem('ot-day',localDay())}catch{/* optional */}navigate('recolte',sub)}
   const screen=route.screen
   const current = descriptions[screen]
-  return <div className="app-shell v2" data-screen={screen}>
-    <header className="topbar"><Brand /><div className="ot-header-actions"><button type="button" className="ot-add" aria-label="Nouvelle opération" onClick={()=>setQuick(true)}>＋ Ajouter</button><button className="logout" onClick={onLogout} aria-label="Se déconnecter"><LogOut size={18}/></button></div></header>
+  return <div className="app-shell v2 v21" data-screen={screen}>
+    <header className="topbar"><Brand /><div className="ot-header-actions">{screen!=='accueil'&&<button type="button" className="ot-shell-icon" aria-label="Nouvelle opération" onClick={()=>setQuick(true)}><Plus size={22}/></button>}<button type="button" className="ot-shell-icon ot-settings" aria-label="Paramètres" onClick={()=>setSettings(true)}><Settings size={20} strokeWidth={1.8}/></button></div></header>
     <main className="content">
       
       {screen!=='accueil'&&<h1>{screen==='recolte'?'Récolte':current.heading}</h1>}
       
-      {screen === 'accueil' && <HomeEdition onNavigate={navigate} onStock={()=>navigate('recolte','stock')}/>}
+      {screen === 'accueil' && <HomeEdition onNavigate={navigate} onToday={navigateToday} onStock={()=>navigate('recolte','stock')} onQuick={()=>setQuick(true)}/>}
       {screen === 'ouvriers' && <WorkerRegister key={routeHash(route)} initialView={route.sub==='payroll'?'payroll':'register'} startNew={route.sub==='new'}/>}
       {screen === 'recolte' && <FieldDay key={routeHash(route)} initialTab={route.sub==='stock'||route.sub==='groupes'||route.sub==='gains'?route.sub:'pointage'}/>}
       {screen === 'caisse' && <Phase5 key={routeHash(route)} initialSection={route.sub==='sale'||route.sub==='receipt'||route.sub==='expense'?route.sub:'ledger'}/>}
       {screen === 'bilans' && <Reports/>}
-      <p className="signed-in">Session ouverte : {user.email}</p>
     </main>
-    {quick&&<QuickActions onClose={()=>setQuick(false)} onChoose={navigate}/>}
+    {settings&&<ModalSheet title="Paramètres" onClose={()=>setSettings(false)}><div className="ot-account"><span>Compte connecté</span><strong>{user.email}</strong></div><button type="button" className="v2-action" onClick={()=>{setSettings(false);navigate('bilans')}}><Printer size={20}/> Bilans et sauvegarde</button><button type="button" className="v2-action" onClick={()=>{setSettings(false);onLogout()}}><LogOut size={20}/> Se déconnecter</button><p className="ot-version">OliveTrack · V2.1</p></ModalSheet>}
+    {quick&&<QuickActions onClose={()=>setQuick(false)} onChoose={(target,sub)=>{if(target==='recolte'&&(sub==='pointage'||sub==='gains')&&screen==='accueil')navigateToday(sub);else navigate(target,sub)}}/>}
     <nav className="bottom-nav" aria-label="Navigation principale">{tabs.map(tab => { const Icon=tab.icon; return <button key={tab.id} onClick={() => navigate(tab.id)} aria-current={screen === tab.id ? 'page' : undefined} className={screen === tab.id ? 'active' : ''}><Icon size={21}/><span>{tab.label}</span></button> })}</nav>
   </div>
 }

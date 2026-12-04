@@ -1,0 +1,20 @@
+# OliveTrack V2.1 — reference design and implementation log
+
+## Contract approved by the user
+The GO 1 reference is the accepted home proposal in the 9.9 discussion: warm off-white canvas, deep olive green stock hero, two financial cards, today's team and harvest in one white group with a progress line, one prominent "Nouvelle opération" action, quiet five-item bottom navigation, settings icon instead of permanent logout. Use 4/8/12/16/24/32 spacing, 44px touch targets, no gratuitous borders. Keep all data real, no visual-only sample amounts in production.
+
+## Roadmap
+- GO 1 (10.0–10.3): UI audit, shared design system, shell/navigation, dashboard.
+- GO 2 (10.4–10.5): harvest / workers and payroll.
+- GO 3 (10.6): cash / buyers / stock.
+- GO 4 (10.7–10.8): reports, form controls, date controls, remove redundant legacy CSS.
+- GO 5 (10.9): full audit and iPhone acceptance.
+
+## 10.0 audit
+V2 presentation uses styles.css (foundation), field-edition.css (former editorial style), module-specific CSS, mobile-overflow.css (iOS fixes), v2.css (progressive overrides). V2.1 replaces the home component and shell presentation, rather than overriding the former dashboard cards. Legacy modules remain in their current styles until their GO. The old home-dashboard import is removed; orphan file retained until GO 4 if required by tests. Auth and PDF print styles remain unchanged. No schema or permission change. All eight correction RPCs remain.
+
+## 10.1–10.3
+design-v21.css provides namespaced design tokens and the new shell/home components, isolated to screen media. Main and fixture import the same style. Home uses existing financeTotals, stock_summary and read-only daily APIs. Daily production = group sacks + individual sack quantities + extra; daily paid workers aren't sacks. Present denominator includes active workers and archived workers with a presence today. Net financial balances explicitly indicate net amounts; negative balances display credits/advances, details retain the existing accounting definitions. Daily actions navigate to today's date regardless of prior selected day; global navigation preserves the selected date. Settings retains logout and access to backups. Footer email removed. Stock and balance cards are direct actions. All campaign financial indicators remain in expandable details. No production data changes.
+ 
+## Validation
+Browser tests on 390×844 and 320×844, Chromium and WebKit, 90-worker fixture. Verify the actual daily numbers, financial totals, settings, navigation, absence of overlap, CTA visible, all old tests and PDFs. Inspect screenshots before promoting main. GO 1 requires user approval of actual iPhone appearance before GO 2. 

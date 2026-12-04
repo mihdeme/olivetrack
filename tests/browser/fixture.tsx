@@ -4,5 +4,6 @@ import type {User} from '@supabase/supabase-js'
 import {Workspace} from '../../src/App'
 import '../../src/styles.css'
 import '../../src/v2.css'
+import '../../src/design-v21.css'
 const user={id:'fixture-owner',email:'fixture@example.invalid'} as User
 createRoot(document.getElementById('root')!).render(<Workspace user={user} onLogout={()=>{}}/>)
