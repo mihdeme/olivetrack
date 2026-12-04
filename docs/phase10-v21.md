@@ -18,3 +18,5 @@ design-v21.css provides namespaced design tokens and the new shell/home componen
  
 ## Validation
 Browser tests on 390×844 and 320×844, Chromium and WebKit, 90-worker fixture. Verify the actual daily numbers, financial totals, settings, navigation, absence of overlap, CTA visible, all old tests and PDFs. Inspect screenshots before promoting main. GO 1 requires user approval of actual iPhone appearance before GO 2. 
+
+Additional acceptance: numerical model executed by unit tests; browser checks empty campaign and simulated stock-network error, with unknown values displayed as dashes rather than fake zeros. Fixed an unused icon import caught by TypeScript.

@@ -16,7 +16,7 @@ const movements=[...harvests.map(h=>({movement_date:days.find(d=>d.id===h.work_d
 const data={workers,work_days:[...days,{id:'d4',work_date:'2026-11-05',notes:null}],harvest_groups:groups,attendances:[...attendances,{id:'d4w0',work_day_id:'d4',worker_id:'w0',group_id:null}],group_harvests:harvests,worker_earnings:earnings,worker_day_compensations:[],worker_payments:payments,olives_buyers:buyers,campaign_ledger:ledger,daily_extra_production:[],stock_adjustments:[],stock_movements:movements,stock_daily_balances:[{movement_date:'2026-11-04',closing_sacks:330}],stock_summary:[{enabled:true,activated_at:'2026-11-01',harvested_sacks:360,delivered_sacks:30,adjusted_sacks:0,remaining_sacks:330,unknown_deliveries:0}]}
 const origin='http://127.0.0.1:4173/tests/browser/'
 const wait=async(locator)=>{await locator.waitFor({state:'visible',timeout:15000})}
-async function setup(browser,width=390){
+async function setup(browser,width=390,scenario='normal'){
  const context=await browser.newContext({viewport:{width,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:1,locale:'fr-FR'})
  const errors=[],calls=[]
  await context.route('https://olivetrack-test.invalid/**',async route=>{
@@ -25,7 +25,8 @@ async function setup(browser,width=390){
   if(req.method()==='OPTIONS')return route.fulfill({status:204,headers})
   if(url.pathname.includes('/rpc/')){calls.push({name,body:req.postDataJSON()});return route.fulfill({status:200,headers,body:'null'})}
   if(req.method()!=='GET' || !(name in data))return route.fulfill({status:400,headers,body:JSON.stringify({message:'Unexpected request '+req.method()+' '+name})})
-  let rows=[...data[name]]
+  if(scenario==='error'&&name==='stock_summary')return route.fulfill({status:503,headers,body:JSON.stringify({message:'Stock indisponible'})})
+  let rows=scenario==='empty'?(name==='stock_summary'?[{...data.stock_summary[0],harvested_sacks:0,delivered_sacks:0,remaining_sacks:0}]:[]):[...data[name]]
   for(const [key,value] of url.searchParams){if(value.startsWith('eq.'))rows=rows.filter(r=>String(r[key])===value.slice(3));else if(value.startsWith('in.('))rows=rows.filter(r=>value.slice(4,-1).split(',').includes(String(r[key])));else if(value.startsWith('lte.'))rows=rows.filter(r=>String(r[key])<=value.slice(4));else if(value.startsWith('gte.'))rows=rows.filter(r=>String(r[key])>=value.slice(4))}
   const range=req.headers().range?.match(/(\d+)-(\d+)/);const offset=Number(url.searchParams.get('offset')??range?.[1]??0),limit=Number(url.searchParams.get('limit')??(range?Number(range[2])-offset+1:1000))
   rows=rows.slice(offset,offset+limit)
@@ -79,5 +80,7 @@ for(const [name,engine] of [['chromium',chromium],['webkit',webkit]]){
   }
   assert.deepEqual(errors,[]);await context.close()
   const compact=await setup(browser,320);await compact.page.goto(origin+'#/accueil');await wait(compact.page.getByRole('button',{name:'Pointer l’équipe'}));await noOverflow(compact.page);await compact.page.waitForFunction(()=>document.querySelector('.ot-stock-main strong')?.textContent==='330');await checkHomeGeometry(compact.page);await compact.page.screenshot({path:out+'/'+name+'-home-320.png'});await compact.page.getByRole('button',{name:'Pointer l’équipe'}).click();await wait(compact.page.getByRole('button',{name:'Modifier le statut de Ouvrier 001 Atlas'}));await noOverflow(compact.page);await firstRosterRows(compact.page,2);await compact.page.screenshot({path:out+'/'+name+'-roster-320.png'});assert.deepEqual(compact.errors,[]);await compact.context.close()
+  const empty=await setup(browser,390,'empty');await empty.page.goto(origin+'#/accueil');await empty.page.waitForFunction(()=>document.querySelector('.ot-stock-main strong')?.textContent==='0');assert.match(await empty.page.locator('.ot-today').innerText(),/0 ouvriers sur 0/);assert.match(await empty.page.locator('.ot-today').innerText(),/0 sacs enregistrés/);await checkHomeGeometry(empty.page);await empty.page.screenshot({path:out+'/'+name+'-home-empty.png'});assert.deepEqual(empty.errors,[]);await empty.context.close()
+  const failed=await setup(browser,390,'error');await failed.page.goto(origin+'#/accueil');await wait(failed.page.getByRole('alert'));assert.equal(await failed.page.locator('.ot-stock-main strong').innerText(),'—');assert.equal(await failed.page.getByRole('button',{name:'Réessayer'}).count(),1);await failed.page.screenshot({path:out+'/'+name+'-home-error.png'});assert.deepEqual(failed.errors,[]);await failed.context.close()
  }finally{await browser.close()}
 }

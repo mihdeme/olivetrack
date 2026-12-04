@@ -1,5 +1,5 @@
 import {useEffect,useState} from 'react'
-import {ArrowDownLeft,ArrowUpRight,ChevronRight,UsersRound,Sprout,Package,Plus,RefreshCw} from 'lucide-react'
+import {ArrowDownLeft,ChevronRight,UsersRound,Sprout,Package,Plus,RefreshCw} from 'lucide-react'
 import {listWorkers,getDay,listAttendance} from './phase2-data'
 import {readPayroll} from './phase4-data'
 import {money,getHarvestForDay} from './phase3-data'
@@ -35,7 +35,7 @@ export function HomeEdition({onNavigate,onToday,onStock,onQuick}:Props){
   {!stats&&!error&&<p className="ot-home-loading" role="status">Actualisation des indicateurs…</p>}
   <button type="button" className="ot-stock-card" onClick={onStock} aria-label="Voir le stock">
    <span className="ot-stock-heading"><span>Stock disponible</span><Package size={21} strokeWidth={1.7}/></span>
-   <span className="ot-stock-main"><strong>{reliable?s.remaining_sacks:'—'}</strong><span>sacs disponibles</span></span>
+   <span className="ot-stock-main"><strong>{reliable?s.remaining_sacks:'—'}</strong><span>sacs</span></span>
    {s&&!reliable&&<span className="ot-stock-warning">Stock à régulariser</span>}
    <span className="ot-stock-stats"><span><span>Récoltés</span><b>{s?.harvested_sacks??'—'}</b></span><span><span>Livrés nets</span><b>{s?.delivered_sacks??'—'}</b></span><ChevronRight size={18}/></span>
    {s&&s.adjusted_sacks!==0&&<span className="ot-stock-adjust">Ajustements : {s.adjusted_sacks>0?'+':''}{s.adjusted_sacks} sacs</span>}
