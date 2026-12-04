@@ -1,6 +1,6 @@
 import {ModalSheet} from './ModalSheet'
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
-import { ArrowDownLeft, ArrowRight, ArrowUpRight, BookOpenText, Check, CircleHelp, Coins, FileText, Landmark, Pencil, Plus, CalendarDays, RotateCcw, Search, Scale, Truck, X } from 'lucide-react'
+import { ArrowDownLeft, ArrowRight, ArrowUpRight, BookOpenText, Check, CircleHelp, Coins, FileText, Landmark, Pencil, Plus, CalendarDays, RotateCcw, Search, Scale, Truck } from 'lucide-react'
 import { listBuyers, saveBuyer, deleteUnusedBuyer, listLedger, createEntry, reverseEntry, totals, parseKg, parseDh, formatKg, expectedSale, methodLabels, categoryLabels, kindLabels, type Buyer, type Entry, type ExpenseCategory, type PaymentMethod, type NewEntry } from './phase5-data'
 import {EditEntryDialog,EditPaymentDialog} from './EditTransaction'
 import {ActionDialog} from './ActionDialog'
