@@ -209,7 +209,7 @@ export function Reports(){
    </div>
    {error&&<p className="data-error" role="alert">{error}</p>}
    <details className="reports-ios-hint"><summary><ShieldCheck size={16}/> Comment enregistrer le PDF sur iPhone ?</summary><p>Ouvre l’aperçu d’impression, puis utilise Partager → Enregistrer dans Fichiers pour conserver le PDF.</p></details>
-   <div className="reports-viewport" style={{height:Math.ceil(pageCount*295*96/25.4*previewScale)}}><div className="reports-zoom" style={{transform:`scale(${previewScale})`}}><Pages content={content} start={start} end={end} generated={generated}/></div></div>
+   <div className="reports-viewport" style={{height:Math.ceil((pageCount*295*96/25.4+Math.max(0,pageCount-1)*16)*previewScale)}}><div className="reports-zoom" style={{transform:`scale(${previewScale})`}}><Pages content={content} start={start} end={end} generated={generated}/></div></div>
   </div>}
   {!ready&&<div className="reports-empty"><Printer size={22}/><span>{pending?'Lecture des données de campagne…':'Ton aperçu A4 apparaîtra ici.'}</span></div>}
   <BackupPanel/>
