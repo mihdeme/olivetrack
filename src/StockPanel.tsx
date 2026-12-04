@@ -1,5 +1,6 @@
 import {useCallback,useEffect,useRef,useState,type FormEvent} from 'react'
 import {Package,Plus,RefreshCw,Check,ArrowDownLeft,ArrowUpRight} from 'lucide-react'
+import {ModalSheet} from './ModalSheet'
 import {ActionDialog} from './ActionDialog'
 import {adjustmentDetails,reverseAdjustment,type AdjustmentDetail,getStockSummary,listStockMovements,recordStockAdjustment,saveExtraProduction,type StockSummary,type StockMovement,type StockSource,type ExtraProduction} from './stock-data'
 import {ensureDay} from './phase2-data'
@@ -41,6 +42,7 @@ export function StockPanel({date}:{date:string}){
  const [summary,setSummary]=useState<StockSummary|null>(null)
  const [rows,setRows]=useState<StockMovement[]>([])
  const [details,setDetails]=useState<AdjustmentDetail[]>([])
+ const [movementDetail,setMovementDetail]=useState<StockMovement|null>(null)
  const [cancel,setCancel]=useState<StockMovement|null>(null)
  const [confirmAdjustment,setConfirmAdjustment]=useState(false)
  const [movementFilter,setMovementFilter]=useState('all')
@@ -77,26 +79,28 @@ export function StockPanel({date}:{date:string}){
   if(busy)return;setBusy(true);setError('')
   try{const page=await listStockMovements({offset:rows.length,sources:sourceFilters[movementFilter]});const d=await adjustmentDetails(page.rows.filter(x=>x.source==='adjustment').map(x=>x.source_id));setRows(prev=>[...prev,...page.rows]);setDetails(prev=>[...prev,...d]);setMore(page.hasMore)}catch(e){setError(msg(e))}finally{setBusy(false)}
  }
- return <section className="stock-panel">{confirmAdjustment&&<ActionDialog title="Confirmer l’ajustement" detail={(direction==='plus'?'＋':'−')+n+' sacs · '+adjustDate+' · '+reason} onClose={()=>setConfirmAdjustment(false)} onConfirm={saveAdjustment}/>} {cancel&&<ActionDialog title="Annuler l’ajustement" detail={"Le mouvement de "+cancel.delta_sacks+" sacs sera inversé à sa date d’origine, sans supprimer l’historique. Un stock négatif reste interdit."} reason danger onClose={()=>setCancel(null)} onConfirm={async why=>{await reverseAdjustment(cancel.source_id,why);await reload()}}/>}
-  <div className="stock-card stock-dashboard"><div className="stock-heading"><span className="field-kicker">INVENTAIRE DE CAMPAGNE</span><button type="button" className="field-icon" disabled={busy} onClick={()=>void reload()} aria-label="Actualiser le stock"><RefreshCw size={18}/></button></div>
-   <span>Stock disponible aujourd’hui</span><strong className="stock-big">{summary?.enabled&&summary.unknown_deliveries===0?summary.remaining_sacks:'—'} <small>sacs</small></strong>
+ return <section className="stock-panel"> {cancel&&<ActionDialog title="Annuler l’ajustement" detail={"Le mouvement de "+cancel.delta_sacks+" sacs sera inversé à sa date d’origine, sans supprimer l’historique. Un stock négatif reste interdit."} reason danger onClose={()=>setCancel(null)} onConfirm={async why=>{await reverseAdjustment(cancel.source_id,why);await reload()}}/>}
+  <div className="stock-card stock-dashboard"><div className="stock-heading"><span>Stock disponible aujourd’hui</span><button type="button" className="field-icon" disabled={busy} onClick={()=>void reload()} aria-label="Actualiser le stock"><RefreshCw size={18}/></button></div>
+   <strong className="stock-big">{summary?.enabled&&summary.unknown_deliveries===0?summary.remaining_sacks:'—'} <small>sacs</small></strong>
    {summary&&!summary.enabled&&<p>Contrôle de stock non activé. Les quantités doivent être rapprochées avant la mise en service.</p>}
    {summary&&summary.unknown_deliveries>0&&<p>{summary.unknown_deliveries} livraison(s) sans quantité à régulariser.</p>}
    <div className="stock-metrics"><div><span>Récoltés</span><strong>{summary?.harvested_sacks??'—'}</strong></div><div><span>Livrés nets</span><strong>{summary?.delivered_sacks??'—'}</strong></div><div><span>Ajustements</span><strong>{summary?.adjusted_sacks??'—'}</strong></div></div>
   </div>
-  <button type="button" className="field-primary" disabled={busy||!summary} onClick={()=>{setAdjust(v=>!v);setAdjustDate(date)}}><Plus size={18}/> {adjust?'Fermer l’ajustement':'Ajuster le stock'}</button>
-  {adjust&&<form className="stock-card stock-form" onSubmit={submit}>
-   <label>Nature<select value={direction} onChange={e=>setDirection(e.target.value as 'plus'|'minus')} disabled={busy}><option value="plus">Entrée / stock initial</option><option value="minus">Sortie / perte</option></select></label>
-   <label>Date<input className="stock-date" type="date" required value={adjustDate} onChange={e=>setAdjustDate(e.target.value)} disabled={busy}/></label>
-   <label>Nombre de sacs<input type="number" inputMode="numeric" min="1" max="100000" step="1" value={qty} onChange={e=>setQty(e.target.value)} required disabled={busy}/></label>
-   <label>Motif obligatoire<input maxLength={400} required value={reason} onChange={e=>setReason(e.target.value)} disabled={busy}/></label>
+  <button type="button" className="field-primary" disabled={busy||!summary} onClick={()=>{setAdjust(true);if(!lastPayload.current)setAdjustDate(date)}}><Plus size={18}/> Ajuster le stock</button>
+  {adjust&&<ModalSheet title="Ajuster le stock" busy={busy||confirmAdjustment} onClose={()=>setAdjust(false)}><form className="stock-form" onSubmit={submit}>
+   <label>Nature<select value={direction} onChange={e=>setDirection(e.target.value as 'plus'|'minus')} disabled={busy||Boolean(lastPayload.current)}><option value="plus">Entrée / stock initial</option><option value="minus">Sortie / perte</option></select></label>
+   <label>Date<input className="stock-date" type="date" required value={adjustDate} onChange={e=>setAdjustDate(e.target.value)} disabled={busy||Boolean(lastPayload.current)}/></label>
+   <label>Nombre de sacs<input type="number" inputMode="numeric" min="1" max="100000" step="1" value={qty} onChange={e=>setQty(e.target.value)} required disabled={busy||Boolean(lastPayload.current)}/></label>
+   <label>Motif obligatoire<input maxLength={400} required value={reason} onChange={e=>setReason(e.target.value)} disabled={busy||Boolean(lastPayload.current)}/></label>
    <p>Une correction ultérieure se fait par un ajustement opposé motivé.</p>
-   <button className="field-primary" disabled={!valid||busy}>Confirmer l’ajustement</button>
-  </form>}
+   {error&&<p className="data-error" role="alert">{error}</p>}{lastPayload.current&&<p>Réessaie le même ajustement. Les champs restent verrouillés pour éviter un doublon.</p>}<button className="field-primary" disabled={!valid||busy}>{lastPayload.current?'Réessayer l’ajustement':'Confirmer l’ajustement'}</button>
+  </form></ModalSheet>}
+  {confirmAdjustment&&<ActionDialog title="Confirmer l’ajustement" detail={(direction==='plus'?'＋':'−')+n+' sacs · '+adjustDate+' · '+reason} onClose={()=>setConfirmAdjustment(false)} onConfirm={saveAdjustment}/>}
   {error&&<p className="data-error" role="alert">{error}</p>}
-  <div className="stock-card"><div className="stock-heading"><div><span className="field-kicker">HISTORIQUE</span><h3>Mouvements de stock</h3></div></div>
+  <div className="ot-stock-history"><div className="stock-heading"><h3>Mouvements de stock</h3></div>
    <label className="ot-pay-date">Filtrer les mouvements<select value={movementFilter} disabled={busy} onChange={e=>setMovementFilter(e.target.value)}><option value="all">Tous les mouvements</option><option value="production">Récolte</option><option value="delivery">Livraisons et annulations</option><option value="adjustment">Ajustements</option></select></label>
-   {rows.map(m=>{const d=details.find(x=>x.id===m.source_id);return <div className="stock-movement" key={m.source+'-'+m.source_id}>{m.delta_sacks>0?<ArrowDownLeft size={18}/>:<ArrowUpRight size={18}/>}<div><strong>{labels[m.source]}</strong><small>{m.movement_date}</small>{d&&<small>{d.reason}{d.reversed?' · Annulé':d.reversal_of?' · Annulation':''}</small>}{d&&!d.reversed&&!d.reversal_of&&<button className="field-quiet-button" disabled={busy||Boolean(lastPayload.current)} onClick={()=>setCancel(m)}>Annuler</button>}</div><strong>{m.delta_sacks>0?'+':''}{m.delta_sacks}</strong></div>})}
+   <div className="ot-stock-list">{rows.map(m=>{const d=details.find(x=>x.id===m.source_id);return <button type="button" className="stock-movement" key={m.source+'-'+m.source_id} aria-label={'Détail '+labels[m.source]+' · '+m.movement_date} onClick={()=>setMovementDetail(m)}><span className={'ot-cash-icon '+(m.delta_sacks>0?'ot-cash-in':'')}>{m.delta_sacks>0?<ArrowDownLeft size={19}/>:<ArrowUpRight size={19}/>}</span><span className="ot-stock-copy"><strong>{labels[m.source]}</strong><small>{m.movement_date}{d?.reversed?' · Annulé':''}</small></span><strong className={m.delta_sacks>0?'ot-money-in':''}>{m.delta_sacks>0?'+':''}{m.delta_sacks} <small>sacs</small></strong></button>})}</div>
+   {movementDetail&&(()=>{const m=movementDetail,d=details.find(x=>x.id===m.source_id);return <ModalSheet title={labels[m.source]} subtitle={m.movement_date} onClose={()=>setMovementDetail(null)}><div className="ot-transaction-amount"><span>Variation du stock</span><strong>{m.delta_sacks>0?'+':''}{m.delta_sacks} sacs</strong></div>{d&&<p>{d.reason}{d.reversed?' · Annulé':d.reversal_of?' · Annulation':''}</p>}{d&&!d.reversed&&!d.reversal_of&&<button type="button" className="field-destructive" disabled={busy||Boolean(lastPayload.current)} onClick={()=>{setMovementDetail(null);setCancel(m)}}>Annuler l’ajustement</button>}</ModalSheet>})()}
    {!rows.length&&<p role="status">{busy?'Chargement…':'Aucun mouvement correspondant.'}</p>}
    {movementFilter!=='all'&&<p className="quiet">Filtre appliqué à tout l’historique, avec chargement par pages.</p>}
    {more&&<button type="button" className="field-quiet-button" disabled={busy} onClick={()=>void next()}>Afficher la suite</button>}

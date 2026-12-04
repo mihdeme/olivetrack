@@ -37,3 +37,10 @@ export function financeMatches(line:FinanceLine,filter:'all'|'sale'|'receipt'|'e
  return filter==='all'||line.bucket===filter||(filter==='expense'&&line.bucket==='worker')
 }
 export function financeKey(line:FinanceLine){return line.source+':'+line.id}
+
+/** A sale is valuation, never cash. Reversals invert the cash effect. */
+export function financeDisplay(line:FinanceLine):{prefix:string;label:string;tone:'in'|'out'|'neutral'}{
+ if(line.bucket==='sale')return {prefix:line.amountCents<0?'− ':'',label:'Vente · hors flux',tone:'neutral'}
+ const delta=line.bucket==='receipt'?line.amountCents:-line.amountCents
+ return {prefix:delta>0?'+ ':delta<0?'− ':'',label:delta>0?'Entrée':delta<0?'Sortie':'Flux nul',tone:delta>0?'in':delta<0?'out':'neutral'}
+}
