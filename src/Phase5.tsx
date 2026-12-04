@@ -1,3 +1,4 @@
+import {ModalSheet} from './ModalSheet'
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { ArrowDownLeft, ArrowRight, ArrowUpRight, BookOpenText, Check, CircleHelp, Coins, FileText, Landmark, Pencil, Plus, CalendarDays, RotateCcw, Search, Scale, Truck, X } from 'lucide-react'
 import { listBuyers, saveBuyer, deleteUnusedBuyer, listLedger, createEntry, reverseEntry, totals, parseKg, parseDh, formatKg, expectedSale, methodLabels, categoryLabels, kindLabels, type Buyer, type Entry, type ExpenseCategory, type PaymentMethod, type NewEntry } from './phase5-data'
@@ -50,11 +51,7 @@ function BuyerSheet({buyer,onClose,onSaved}:BuyerSheetProps){
   try{const id=await saveBuyer({id:buyer?.id,name:name.trim(),phone:phone.trim()||null,notes:note.trim()||null,is_active:active});await onSaved(id);onClose()}
   catch(err){setError(errorText(err))}finally{setBusy(false)}
  }
- return <div className="field-sheet-layer" onClick={()=>!busy&&!remove&&onClose()}>{remove&&buyer&&<ActionDialog title="Supprimer l’acheteur" detail={buyer.name+" : uniquement s’il n’a aucun historique."} danger onClose={()=>setRemove(false)} onConfirm={async()=>{setBusy(true);try{await deleteUnusedBuyer(buyer.id);await onSaved('');onClose()}finally{setBusy(false)}}}/>}
-  <section className="field-sheet" role="dialog" aria-modal="true" aria-labelledby="buyer-title" onClick={e=>e.stopPropagation()}>
-   <div className="field-sheet-handle"/>
-   <div className="field-sheet-heading"><div><span className="field-kicker">FICHIER ACHETEURS</span><h3 id="buyer-title">{buyer?'Modifier l’acheteur':'Nouvel acheteur'}</h3></div><button className="field-icon" onClick={onClose} aria-label="Fermer"><X size={19}/></button></div>
-   <form className="field-sheet-form" onSubmit={e=>void submit(e)}>
+ return <><ModalSheet title={buyer?'Modifier l’acheteur':'Nouvel acheteur'} busy={busy||remove} onClose={onClose}>   <form className="field-sheet-form" onSubmit={e=>void submit(e)}>
     <label>Nom de l’acheteur *<input required minLength={2} maxLength={120} value={name} onChange={e=>setName(e.target.value)} placeholder="Ex. Coopérative Atlas"/></label>
     <label>Téléphone<input type="tel" maxLength={40} value={phone} onChange={e=>setPhone(e.target.value)}/></label>
     <label>Notes<input maxLength={400} value={note} onChange={e=>setNote(e.target.value)}/></label>
@@ -62,8 +59,7 @@ function BuyerSheet({buyer,onClose,onSaved}:BuyerSheetProps){
     {error&&<p className="data-error" role="alert">{error}</p>}
     <button type="submit" className="field-primary" disabled={busy||name.trim().length<2}><Check size={17}/> Enregistrer l’acheteur</button>
    </form>
-  </section>
- </div>
+ </ModalSheet>{remove&&buyer&&<ActionDialog title="Supprimer l’acheteur" detail={buyer.name+" : uniquement s’il n’a aucun historique."} danger onClose={()=>setRemove(false)} onConfirm={async()=>{setBusy(true);try{await deleteUnusedBuyer(buyer.id);await onSaved('');onClose()}finally{setBusy(false)}}}/>}</>
 }
 
 export function Phase5({initialSection='ledger'}:{initialSection?:Section}={}){

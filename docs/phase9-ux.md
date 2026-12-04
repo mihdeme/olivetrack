@@ -17,3 +17,6 @@ Groupes : membres repliés, recherche et filtre d’affectation. Production : co
 
 ### 9.8 bis — lot 3
 Caisse : onglets et opérations prioritaires, indicateurs et soldes acheteurs repliés, confirmations intégrées des écritures et abandons. Stock : confirmations intégrées pour ajustements et production supplémentaire, filtre sur historique chargé. Bilans : contrôles plus compacts, impression intacte. Tests navigateur de confirmation sans écriture, filtre de stock et captures. Aucun changement des migrations ou du déploiement.
+
+### 9.8 bis.8–9 — harmonisation et recette
+ModalSheet natif partagé par les actions rapides, confirmations, corrections, lots de paie, renommage et fiches ouvrier/acheteur/statut ; contrôle de fermeture pendant les écritures et Escape natif. Revue du changement de statut dans l’application, avec détail des impacts avant validation. Confirmation d’export privé intégrée. Suppression des styles obsolètes du bouton flottant. Filtrage serveur du stock avec pagination et test synchronisé sur le chargement. Captures supplémentaires et tests de fermeture des dialogues. Aucun changement SQL ni production ; recette physique iPhone et revue visuelle finale restent nécessaires.

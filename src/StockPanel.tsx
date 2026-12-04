@@ -1,10 +1,11 @@
 import {useCallback,useEffect,useRef,useState,type FormEvent} from 'react'
 import {Package,Plus,RefreshCw,Check,ArrowDownLeft,ArrowUpRight} from 'lucide-react'
 import {ActionDialog} from './ActionDialog'
-import {adjustmentDetails,reverseAdjustment,type AdjustmentDetail,getStockSummary,listStockMovements,recordStockAdjustment,saveExtraProduction,type StockSummary,type StockMovement,type ExtraProduction} from './stock-data'
+import {adjustmentDetails,reverseAdjustment,type AdjustmentDetail,getStockSummary,listStockMovements,recordStockAdjustment,saveExtraProduction,type StockSummary,type StockMovement,type StockSource,type ExtraProduction} from './stock-data'
 import {ensureDay} from './phase2-data'
 import './stock.css'
 const msg=(e:unknown)=>e instanceof Error?e.message:'Opération impossible.'
+const sourceFilters:Record<string,StockSource[]>={production:['group','individual','extra'],delivery:['sale','sale_reversal'],adjustment:['adjustment']}
 const labels={group:'Récolte collective',individual:'Récolte individuelle',extra:'Production supplémentaire',sale:'Livraison',sale_reversal:'Annulation de livraison',adjustment:'Ajustement'}
 export function ExtraProductionCard({date,extra,groupSacks,soloSacks,onSaved}:{date:string;extra:ExtraProduction|null;groupSacks:number;soloSacks:number;onSaved:()=>Promise<void>}){
  const [confirmExtra,setConfirmExtra]=useState(false)
@@ -54,9 +55,9 @@ export function StockPanel({date}:{date:string}){
  const request=useRef(crypto.randomUUID())
  const lastPayload=useRef('')
  const reload=useCallback(async()=>{
-  setBusy(true);setError('');setSummary(null)
-  try{const [s,m]=await Promise.all([getStockSummary(),listStockMovements()]);setSummary(s);setRows(m.rows);setMore(m.hasMore);setDetails(await adjustmentDetails(m.rows.filter(x=>x.source==='adjustment').map(x=>x.source_id)))}catch(e){setError(msg(e));setRows([]);setMore(false)}finally{setBusy(false)}
- },[])
+  setBusy(true);setError('');setSummary(null);setRows([]);setDetails([]);setMore(false)
+  try{const [s,m]=await Promise.all([getStockSummary(),listStockMovements({sources:sourceFilters[movementFilter]})]);setSummary(s);setRows(m.rows);setMore(m.hasMore);setDetails(await adjustmentDetails(m.rows.filter(x=>x.source==='adjustment').map(x=>x.source_id)))}catch(e){setError(msg(e));setRows([]);setMore(false)}finally{setBusy(false)}
+ },[movementFilter])
  useEffect(()=>{void reload()},[reload])
  const n=Number(qty),valid=/^\d+$/.test(qty)&&n>0&&n<=100000&&reason.trim().length>0&&Boolean(adjustDate)
  async function submit(e:FormEvent){
@@ -74,7 +75,7 @@ export function StockPanel({date}:{date:string}){
  }
  async function next(){
   if(busy)return;setBusy(true);setError('')
-  try{const page=await listStockMovements({offset:rows.length});const d=await adjustmentDetails(page.rows.filter(x=>x.source==='adjustment').map(x=>x.source_id));setRows(prev=>[...prev,...page.rows]);setDetails(prev=>[...prev,...d]);setMore(page.hasMore)}catch(e){setError(msg(e))}finally{setBusy(false)}
+  try{const page=await listStockMovements({offset:rows.length,sources:sourceFilters[movementFilter]});const d=await adjustmentDetails(page.rows.filter(x=>x.source==='adjustment').map(x=>x.source_id));setRows(prev=>[...prev,...page.rows]);setDetails(prev=>[...prev,...d]);setMore(page.hasMore)}catch(e){setError(msg(e))}finally{setBusy(false)}
  }
  return <section className="stock-panel">{confirmAdjustment&&<ActionDialog title="Confirmer l’ajustement" detail={(direction==='plus'?'＋':'−')+n+' sacs · '+adjustDate+' · '+reason} onClose={()=>setConfirmAdjustment(false)} onConfirm={saveAdjustment}/>} {cancel&&<ActionDialog title="Annuler l’ajustement" detail={"Le mouvement de "+cancel.delta_sacks+" sacs sera inversé à sa date d’origine, sans supprimer l’historique. Un stock négatif reste interdit."} reason danger onClose={()=>setCancel(null)} onConfirm={async why=>{await reverseAdjustment(cancel.source_id,why);await reload()}}/>}
   <div className="stock-card stock-dashboard"><div className="stock-heading"><span className="field-kicker">INVENTAIRE DE CAMPAGNE</span><button type="button" className="field-icon" disabled={busy} onClick={()=>void reload()} aria-label="Actualiser le stock"><RefreshCw size={18}/></button></div>
@@ -94,10 +95,10 @@ export function StockPanel({date}:{date:string}){
   </form>}
   {error&&<p className="data-error" role="alert">{error}</p>}
   <div className="stock-card"><div className="stock-heading"><div><span className="field-kicker">HISTORIQUE</span><h3>Mouvements de stock</h3></div></div>
-   <label className="ot-pay-date">Filtrer les mouvements<select value={movementFilter} onChange={e=>setMovementFilter(e.target.value)}><option value="all">Tous les mouvements</option><option value="production">Récolte</option><option value="delivery">Livraisons et annulations</option><option value="adjustment">Ajustements</option></select></label>
-   {rows.filter(m=>movementFilter==='all'||(movementFilter==='production'&&['group','individual','extra'].includes(m.source))||(movementFilter==='delivery'&&['sale','sale_reversal'].includes(m.source))||movementFilter===m.source).map(m=>{const d=details.find(x=>x.id===m.source_id);return <div className="stock-movement" key={m.source+'-'+m.source_id}>{m.delta_sacks>0?<ArrowDownLeft size={18}/>:<ArrowUpRight size={18}/>}<div><strong>{labels[m.source]}</strong><small>{m.movement_date}</small>{d&&<small>{d.reason}{d.reversed?' · Annulé':d.reversal_of?' · Annulation':''}</small>}{d&&!d.reversed&&!d.reversal_of&&<button className="field-quiet-button" disabled={busy||Boolean(lastPayload.current)} onClick={()=>setCancel(m)}>Annuler</button>}</div><strong>{m.delta_sacks>0?'+':''}{m.delta_sacks}</strong></div>})}
-   {!rows.length&&<p>{busy?'Chargement…':'Aucun mouvement disponible.'}</p>}
-   {movementFilter!=='all'&&<p className="quiet">Filtre appliqué aux mouvements chargés. Affiche la suite pour consulter davantage d’historique.</p>}
+   <label className="ot-pay-date">Filtrer les mouvements<select value={movementFilter} disabled={busy} onChange={e=>setMovementFilter(e.target.value)}><option value="all">Tous les mouvements</option><option value="production">Récolte</option><option value="delivery">Livraisons et annulations</option><option value="adjustment">Ajustements</option></select></label>
+   {rows.map(m=>{const d=details.find(x=>x.id===m.source_id);return <div className="stock-movement" key={m.source+'-'+m.source_id}>{m.delta_sacks>0?<ArrowDownLeft size={18}/>:<ArrowUpRight size={18}/>}<div><strong>{labels[m.source]}</strong><small>{m.movement_date}</small>{d&&<small>{d.reason}{d.reversed?' · Annulé':d.reversal_of?' · Annulation':''}</small>}{d&&!d.reversed&&!d.reversal_of&&<button className="field-quiet-button" disabled={busy||Boolean(lastPayload.current)} onClick={()=>setCancel(m)}>Annuler</button>}</div><strong>{m.delta_sacks>0?'+':''}{m.delta_sacks}</strong></div>})}
+   {!rows.length&&<p role="status">{busy?'Chargement…':'Aucun mouvement correspondant.'}</p>}
+   {movementFilter!=='all'&&<p className="quiet">Filtre appliqué à tout l’historique, avec chargement par pages.</p>}
    {more&&<button type="button" className="field-quiet-button" disabled={busy} onClick={()=>void next()}>Afficher la suite</button>}
   </div>
  </section>

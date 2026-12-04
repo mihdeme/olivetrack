@@ -1,3 +1,4 @@
+import {ModalSheet} from './ModalSheet'
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { Search, CalendarDays, Check, ChevronLeft, ChevronRight, Plus, Pencil, RefreshCcw, Save, UsersRound, UserRoundPlus, Archive, RotateCcw, Trash2 } from 'lucide-react'
 import { HarvestAccounting, WorkerEarningsSummary } from './Phase3'
@@ -84,13 +85,12 @@ export function WorkerRegister({initialView='register',startNew=false}:{initialV
     <div className="mini-summary"><span><strong>{workers.filter(w => w.is_active).length}</strong> actifs</span><span><strong>{workers.filter(w => !w.is_active).length}</strong> archivés</span></div>
     {error && <p className="data-error" role="alert">{error}</p>}
     <label className="field-search field-worker-search"><Search size={18}/><input type="search" placeholder="Chercher un ouvrier…" aria-label="Rechercher un ouvrier" value={search} onChange={e=>setSearch(e.target.value)}/><span>{visible.length}</span></label>
-    {editing && <div className="field-sheet-layer" role="presentation" onClick={()=>!busy&&setEditing(null)}><div className="field-sheet" role="dialog" aria-modal="true" aria-label="Fiche ouvrier" onClick={e=>e.stopPropagation()}><div className="field-sheet-handle"/><form className="editor" onSubmit={submit}>
-      <h3>{editing === 'new' ? 'Nouvel ouvrier' : 'Modifier la fiche'}</h3>
+    {editing && <ModalSheet title={editing==='new'?'Nouvel ouvrier':editing.full_name} accessibleName="Fiche ouvrier" busy={busy} onClose={()=>setEditing(null)}><form className="editor" onSubmit={submit}>
       <label htmlFor="worker-name">Nom et prénom *</label><input id="worker-name" required minLength={2} maxLength={120} value={form.full_name} onChange={e => setForm(f => ({ ...f, full_name: e.target.value }))} placeholder="Ex. Ahmed Benali"/>
       <label htmlFor="worker-phone">Téléphone (facultatif)</label><input id="worker-phone" type="tel" maxLength={40} value={form.phone} onChange={e => setForm(f => ({ ...f, phone: e.target.value }))} placeholder="06..."/>
       <label htmlFor="worker-notes">Remarques (facultatives)</label><textarea id="worker-notes" maxLength={500} rows={2} value={form.notes} onChange={e => setForm(f => ({ ...f, notes: e.target.value }))} placeholder="Détails utiles"/>
-      <div className="editor-buttons"><button type="button" className="text-action" disabled={busy} onClick={() => setEditing(null)}>Annuler</button><button className="small-action" disabled={busy} type="submit"><Save size={16}/> Enregistrer</button></div>
-    </form>{editing!=="new"&&<button type="button" className="field-primary" disabled={busy} onClick={()=>{setPayWorker(editing.id);setEditing(null);setView('payroll')}}>Voir les paiements et le solde</button>}{editing!=="new"&&<button className="field-destructive" type="button" disabled={busy} onClick={()=>{setRemove(editing);setEditing(null)}}><Trash2 size={17}/> Supprimer cette fiche</button>}</div></div>}
+      {error&&<p role="alert" className="data-error">{error}</p>}<div className="editor-buttons"><button type="button" className="text-action" disabled={busy} onClick={() => setEditing(null)}>Annuler</button><button className="small-action" disabled={busy} type="submit"><Save size={16}/> Enregistrer</button></div>
+    </form>{editing!=="new"&&<button type="button" className="field-primary" disabled={busy} onClick={()=>{setPayWorker(editing.id);setEditing(null);setView('payroll')}}>Voir les paiements et le solde</button>}{editing!=="new"&&<button className="field-destructive" type="button" disabled={busy} onClick={()=>{setRemove(editing);setEditing(null)}}><Trash2 size={17}/> Supprimer cette fiche</button>}</ModalSheet>}
     <label className="simple-toggle"><input type="checkbox" checked={showArchived} onChange={e => setShowArchived(e.target.checked)}/> Afficher les ouvriers archivés</label>
     {loading ? <p className="quiet">Chargement…</p> : visible.length === 0 ? <div className="muted-panel">Aucun résultat. Ajoute un ouvrier ou modifie la recherche.</div> : <div className="work-list">
       {visible.map(worker => <div className="work-row" key={worker.id}>

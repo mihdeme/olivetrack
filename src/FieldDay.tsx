@@ -1,3 +1,4 @@
+import {ModalSheet} from './ModalSheet'
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { ArrowLeft, ArrowRight, CalendarDays, Check, CheckCheck, CircleDollarSign, Clock3, Trash2, Layers3, Pencil, Plus, Search, Sprout, UsersRound } from 'lucide-react'
 import {ActionDialog} from './ActionDialog'
@@ -190,8 +191,7 @@ export function FieldDay({initialTab='pointage'}:{initialTab?:Tab}={}){
 }
 
 function RenameGroupDialog({name,onClose,onSave}:{name:string;onClose:()=>void;onSave:(name:string)=>Promise<void>}){
- const ref=useRef<HTMLDialogElement>(null),[value,setValue]=useState(name),[busy,setBusy]=useState(false),[error,setError]=useState('')
- useEffect(()=>{const d=ref.current;d?.showModal();return()=>d?.close()},[])
+ const [value,setValue]=useState(name),[busy,setBusy]=useState(false),[error,setError]=useState('')
  async function submit(e:FormEvent){e.preventDefault();if(busy||!value.trim()||value.trim()===name)return;setBusy(true);setError('');try{await onSave(value.trim());onClose()}catch(e){setError(message(e))}finally{setBusy(false)}}
- return <dialog ref={ref} className="v2-dialog" aria-label="Renommer le groupe" onCancel={e=>{e.preventDefault();if(!busy)onClose()}}><header><h2>Renommer le groupe</h2><button type="button" disabled={busy} aria-label="Fermer" onClick={onClose}>×</button></header><form className="field-sheet-form" onSubmit={submit}><label>Nouveau nom<input value={value} onChange={e=>setValue(e.target.value)} required maxLength={80} disabled={busy}/></label>{error&&<p role="alert" className="data-error">{error}</p>}<button className="field-primary" disabled={busy||!value.trim()||value.trim()===name}>{busy?'Enregistrement…':'Enregistrer'}</button><button type="button" className="field-quiet-button" disabled={busy} onClick={onClose}>Retour</button></form></dialog>
+ return <ModalSheet title="Renommer le groupe" busy={busy} onClose={onClose}><form className="field-sheet-form" onSubmit={submit}><label>Nouveau nom<input value={value} onChange={e=>setValue(e.target.value)} required maxLength={80} disabled={busy}/></label>{error&&<p role="alert" className="data-error">{error}</p>}<button className="field-primary" disabled={busy||!value.trim()||value.trim()===name}>{busy?'Enregistrement…':'Enregistrer'}</button><button type="button" className="field-quiet-button" disabled={busy} onClick={onClose}>Retour</button></form></ModalSheet>
 }

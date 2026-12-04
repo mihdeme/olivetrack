@@ -19,10 +19,11 @@ export async function getStockSummary():Promise<StockSummary>{
  return data as StockSummary
 }
 // Paginate history in the UI. One query per page, never one query per worker.
-export async function listStockMovements(input:{from?:string;to?:string;offset?:number;limit?:number}={}):Promise<{rows:StockMovement[];hasMore:boolean}>{
+export async function listStockMovements(input:{from?:string;to?:string;offset?:number;limit?:number;sources?:StockSource[]}={}):Promise<{rows:StockMovement[];hasMore:boolean}>{
  const offset=input.offset??0,limit=input.limit??50
  if(!Number.isSafeInteger(offset)||offset<0||!Number.isSafeInteger(limit)||limit<1||limit>100)throw Error('Pagination invalide.')
  let query=db().from('stock_movements').select('movement_date,source,source_id,delta_sacks')
+ if(input.sources?.length)query=query.in('source',input.sources)
  if(input.from){checkDate(input.from);query=query.gte('movement_date',input.from)}
  if(input.to){checkDate(input.to);query=query.lte('movement_date',input.to)}
  const {data,error}=await query.order('movement_date',{ascending:false}).order('source').order('source_id').range(offset,offset+limit)

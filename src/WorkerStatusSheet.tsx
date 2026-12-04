@@ -1,5 +1,6 @@
-import { useEffect, useState, type FormEvent } from 'react'
-import { ArrowRightLeft, Check, LockKeyhole, X } from 'lucide-react'
+import {ModalSheet} from './ModalSheet'
+import { useState, type FormEvent } from 'react'
+import { ArrowRightLeft, Check, LockKeyhole } from 'lucide-react'
 import { money, parseRateCents, parseSacks } from './phase3-data'
 import type { Worker, Attendance, HarvestGroup, WorkDay } from './phase2-data'
 import type { IndividualCompensation } from './phase45-data'
@@ -32,6 +33,7 @@ export function WorkerStatusSheet({worker,day,attendance,individual,groups,locke
  const [quantity,setQuantity]=useState(String(individual?.quantity??1))
  const [rate,setRate]=useState(String((individual?.rate_cents??(initial==='individual_sacks'?10000:12000))/100))
  const [pending,setPending]=useState(false)
+ const [review,setReview]=useState(false)
  const [error,setError]=useState('')
  const [preserve,setPreserve]=useState(initial==='individual_sacks')
  const originalGroupLocked=Boolean(attendance?.group_id && lockedGroupIds.includes(attendance.group_id))
@@ -51,13 +53,8 @@ export function WorkerStatusSheet({worker,day,attendance,individual,groups,locke
  const invalid=Boolean((status==='group'&&!groupId) || (status==='individual_sacks' && (qty===null||qty<1)) || ((status==='daily'||status==='individual_sacks')&&rateCents===null))
  const otherGroup=attendance?.group_id!==groupId || status!=='group'
  const locked=Boolean((originalGroupLocked && otherGroup) || (targetGroupLocked && (!attendance?.group_id || attendance.group_id!==groupId)))
- useEffect(()=>{
-  const close=(event:KeyboardEvent)=>{if(event.key==='Escape'&&!pending)onClose()}
-  window.addEventListener('keydown',close)
-  return()=>window.removeEventListener('keydown',close)
- },[onClose,pending])
  function chooseMode(next:DayStatus){
-  setStatus(next);setError('')
+  setStatus(next);setError('');setReview(false)
   if(next==='daily' && initial!=='daily')setRate('120')
   if(next==='individual_sacks' && initial!=='individual_sacks')setRate('100')
  }
@@ -65,8 +62,10 @@ export function WorkerStatusSheet({worker,day,attendance,individual,groups,locke
   e.preventDefault()
   if(!changed||invalid||pending||impossible)return
   if(locked){setError('Cette récolte collective est déjà comptabilisée. Il faut d’abord corriger les sacs de ce groupe dans Production.');return}
-  const delta=projected===null?-previous:projected-previous
-  const message = [
+  setReview(true);setError('')
+ }
+ const delta=projected===null?-previous:projected-previous
+ const reviewLines = [
    `Changer le statut de ${worker.full_name} pour le ${day.work_date} ?`,
    `${names[initial]} → ${names[status]}`,
    ...(individual?[ `Ancien gain individuel : ${money(previous)}`]:[]),
@@ -74,8 +73,9 @@ export function WorkerStatusSheet({worker,day,attendance,individual,groups,locke
    ...(delta!==0?[`Variation du gain individuel : ${delta>0?'+':'−'}${money(Math.abs(delta))}`]:[]),
    ...(sackDelta!==0?[reclassify?'Production physique conservée par reclassement.':`Variation physique : ${sackDelta} sacs.`]:[]),
    'Les paiements déjà effectués ne seront pas modifiés. Le solde restant sera recalculé.',
-  ].join('\n')
-  if(!window.confirm(message))return
+  ]
+ async function save(){
+  if(!changed||invalid||pending||impossible||locked)return
   setPending(true);setError('')
   try{
    const input={dayId:day.id,workerId:worker.id,status,groupId:status==='group'?groupId:null,quantity:qty,rateCents}
@@ -86,14 +86,8 @@ export function WorkerStatusSheet({worker,day,attendance,individual,groups,locke
   }catch(e){setError(e instanceof Error?e.message:'Changement impossible.')}
   finally{setPending(false)}
  }
- return <div className="field-sheet-layer" onClick={()=>!pending&&onClose()} role="presentation">
-  <section className="field-sheet field-status-sheet" role="dialog" aria-modal="true" aria-labelledby="status-sheet-name" onClick={e=>e.stopPropagation()}>
-   <div className="field-sheet-handle"/>
-   <div className="field-sheet-heading">
-    <div><span className="field-kicker">MODIFIER LA JOURNÉE · {day.work_date}</span><h3 id="status-sheet-name">{worker.full_name}</h3></div>
-    <button className="field-icon" onClick={onClose} disabled={pending} aria-label="Fermer"><X size={19}/></button>
-   </div>
-   <form onSubmit={e=>void submit(e)} className="field-sheet-form">
+ return <ModalSheet title={worker.full_name} subtitle={'Journée du '+day.work_date} busy={pending} onClose={onClose} className="field-status-sheet">
+   {review?<div className="field-sheet-form"><h3>Vérifier le changement</h3><ul className="ot-review-list">{reviewLines.map((line,i)=><li key={i}>{line}</li>)}</ul>{error&&<p role="alert" className="data-error">{error}</p>}<button className="field-primary" disabled={pending} onClick={()=>void save()}>{pending?'Enregistrement…':'Appliquer le changement'}</button><button type="button" className="field-quiet-button" disabled={pending} onClick={()=>setReview(false)}>Revenir au formulaire</button></div>:<>   <form onSubmit={e=>void submit(e)} className="field-sheet-form">
     <label>Statut de cet ouvrier
      <select value={status} onChange={e=>chooseMode(e.target.value as DayStatus)}>
       <option value="absent">Absent</option>
@@ -121,8 +115,7 @@ export function WorkerStatusSheet({worker,day,attendance,individual,groups,locke
     {individual&&<p className="field-status-note">Gain actuel : {money(individual.amount_cents)}. Le changement remplace ce gain, sans toucher aux versements déjà enregistrés.</p>}
     {sackDelta!==0&&extra!==undefined&&<div className="stock-reclass"><label><input type="checkbox" checked={preserve} onChange={e=>setPreserve(e.target.checked)} disabled={pending}/> Conserver la production physique du jour</label><span>{preserve?impossible?'Pas assez de sacs supplémentaires pour ce reclassement. Décochez uniquement si la production physique doit réellement changer.':`Production supplémentaire : ${extra?.sacks??0} → ${nextExtra} sacs.`:`La production physique changera de ${sackDelta>0?'+':''}${sackDelta} sacs.`}</span></div>}
     {error&&<p className="data-error" role="alert">{error}</p>}
-    <button type="submit" className="field-primary" disabled={!changed||invalid||locked||pending||impossible}><Check size={18}/> {pending?'Enregistrement…':'Confirmer le changement'}</button>
-   </form>
-  </section>
- </div>
+    <button type="submit" className="field-primary" disabled={!changed||invalid||locked||pending||impossible}><Check size={18}/> {pending?'Enregistrement…':'Vérifier le changement'}</button>
+   </form></>}
+ </ModalSheet>
 }

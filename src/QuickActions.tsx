@@ -1,5 +1,5 @@
-import {useEffect,useRef} from 'react'
-import {Users,ClipboardCheck,Sprout,Truck,Wallet,Banknote,Receipt,X} from 'lucide-react'
+import {ModalSheet} from './ModalSheet'
+import {Users,ClipboardCheck,Sprout,Truck,Wallet,Banknote,Receipt} from 'lucide-react'
 import type {Screen} from './navigation'
 const actions=[{screen:'ouvriers',sub:'new',label:'Ajouter un ouvrier',Icon:Users},{screen:'recolte',sub:'pointage',label:'Pointer les présences',Icon:ClipboardCheck},{screen:'recolte',sub:'gains',label:'Saisir la récolte',Icon:Sprout},{screen:'caisse',sub:'sale',label:'Livraison',Icon:Truck},{screen:'caisse',sub:'receipt',label:'Argent reçu',Icon:Wallet},{screen:'ouvriers',sub:'payroll',label:'Paie ou avance',Icon:Banknote},{screen:'caisse',sub:'expense',label:'Dépense',Icon:Receipt}] as const
-export function QuickActions({onClose,onChoose}:{onClose:()=>void;onChoose:(screen:Screen,sub?:string)=>void}){const ref=useRef<HTMLDialogElement>(null);useEffect(()=>{ref.current?.showModal();return()=>ref.current?.close()},[]);return <dialog ref={ref} className="v2-dialog" onCancel={onClose} aria-labelledby="quick-title"><header><h2 id="quick-title">Nouvelle opération</h2><button aria-label="Fermer" onClick={onClose}><X/></button></header>{actions.map(({screen,sub,label,Icon})=><button className="v2-action" key={sub} onClick={()=>onChoose(screen,sub)}><Icon size={22}/>{label}<span>›</span></button>)}</dialog>}
+export function QuickActions({onClose,onChoose}:{onClose:()=>void;onChoose:(screen:Screen,sub?:string)=>void}){return <ModalSheet title="Nouvelle opération" onClose={onClose}>{actions.map(({screen,sub,label,Icon})=><button className="v2-action" key={sub} onClick={()=>onChoose(screen,sub)}><Icon size={22}/>{label}<span>›</span></button>)}</ModalSheet>}
