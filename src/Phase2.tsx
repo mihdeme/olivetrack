@@ -1,3 +1,4 @@
+import {allowNavigation,useMutationGuard} from './mutation-guard'
 import {ModalSheet} from './ModalSheet'
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { Search, CalendarDays, Check, ChevronLeft, ChevronRight, Plus, Pencil, RefreshCcw, Save, UsersRound, UserRoundPlus, Archive, RotateCcw, Trash2 } from 'lucide-react'
@@ -37,6 +38,7 @@ export function WorkerRegister({initialView='register',startNew=false}:{initialV
   const [balanceError,setBalanceError]=useState(false)
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
+ useMutationGuard(busy)
   const [error, setError] = useState('')
   const [editing, setEditing] = useState<Worker | 'new' | null>(startNew?'new':null)
   const [form, setForm] = useState<WorkerForm>(emptyForm)
@@ -62,7 +64,7 @@ export function WorkerRegister({initialView='register',startNew=false}:{initialV
   }
   async function submit(event: FormEvent) {
     event.preventDefault()
-    if (!editing || !form.full_name.trim()) return
+    if (busy || !editing || form.full_name.trim().length<2) return
     setBusy(true); setError('')
     try {
       const data = { full_name: form.full_name.trim(), phone: form.phone.trim() || null, notes: form.notes.trim() || null }
@@ -83,7 +85,7 @@ export function WorkerRegister({initialView='register',startNew=false}:{initialV
   }
   const visible = workers.filter(w => (showArchived || w.is_active) && w.full_name.toLocaleLowerCase('fr').includes(search.toLocaleLowerCase('fr')))
   return <section className="phase2">{archive&&<ActionDialog title={archive.active?'Réactiver l’ouvrier':'Archiver l’ouvrier'} detail={archive.worker.full_name+' · Son historique reste conservé.'} danger={!archive.active} onClose={()=>setArchive(null)} onConfirm={()=>setActive(archive.worker,archive.active)}/>} {remove&&<ActionDialog title="Supprimer la fiche" detail={remove.full_name+" : possible uniquement sans historique. Sinon, archive cet ouvrier."} danger onClose={()=>setRemove(null)} onConfirm={async()=>{await deleteUnusedWorker(remove.id);setEditing(null);await refresh()}}/>}
-    <div className="worker-tabs" role="group" aria-label="Ouvriers et paiements"><button type="button" aria-pressed={view==='register'} className={view==='register'?'selected':''} onClick={()=>{setView('register');void refresh()}}>Registre</button><button type="button" aria-pressed={view==='payroll'} className={view==='payroll'?'selected':''} onClick={()=>{setPayWorker('');setView('payroll')}}>Paies et avances</button></div>
+    <div className="worker-tabs" role="group" aria-label="Ouvriers et paiements"><button type="button" aria-pressed={view==='register'} className={view==='register'?'selected':''} onClick={()=>{if(!allowNavigation())return;setView('register');void refresh()}}>Registre</button><button type="button" aria-pressed={view==='payroll'} className={view==='payroll'?'selected':''} onClick={()=>{if(!allowNavigation())return;setPayWorker('');setView('payroll')}}>Paies et avances</button></div>
     {view==='register' && <>
     <div className="ot-register-summary"><span>{workers.filter(w => w.is_active).length} actifs · {workers.filter(w => !w.is_active).length} archivés</span><button type="button" className="small-action" onClick={() => beginEdit('new')}><Plus size={18}/> Ajouter</button></div>
     {error && <p className="data-error" role="alert">{error}</p>}

@@ -1,3 +1,4 @@
+import {allowNavigation,useMutationGuard} from './mutation-guard'
 import {ModalSheet} from './ModalSheet'
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { ArrowLeft, ArrowRight, CalendarDays, ChevronRight, Ellipsis, Check, CheckCheck, CircleDollarSign, Clock3, Trash2, Layers3, Pencil, Plus, Search, Sprout, UsersRound } from 'lucide-react'
@@ -54,6 +55,7 @@ export function FieldDay({initialTab='pointage'}:{initialTab?:Tab}={}){
  const [editing,setEditing]=useState<Worker|null>(null)
  const [undoPresence,setUndoPresence]=useState<{dayId:string;workerId:string;name:string}|null>(null)
  const [busy,setBusy]=useState(false)
+ useMutationGuard(busy)
  const [loading,setLoading]=useState(true)
  const [dayReady,setDayReady]=useState(false)
  const [error,setError]=useState('')
@@ -134,7 +136,7 @@ export function FieldDay({initialTab='pointage'}:{initialTab?:Tab}={}){
   </section>}
   <nav className="field-segments" aria-label="Opérations de la journée">
    {([{id:'pointage',label:'Pointage',icon:CheckCheck},{id:'groupes',label:'Groupes',icon:Layers3},{id:'gains',label:'Production',icon:CircleDollarSign},{id:'stock',label:'Stock',icon:Package}] as const).map(t=>{
-    const Icon=t.icon;return <button type="button" key={t.id} onClick={()=>{setTab(t.id);setSelected([]);setSelectMode(false)}} aria-current={tab===t.id?'page':undefined} className={tab===t.id?'active':''}><Icon size={17}/>{t.label}</button>
+    const Icon=t.icon;return <button type="button" key={t.id} onClick={()=>{if(!allowNavigation())return;setTab(t.id);setSelected([]);setSelectMode(false)}} aria-current={tab===t.id?'page':undefined} className={tab===t.id?'active':''}><Icon size={17}/>{t.label}</button>
    })}
   </nav>
   {error&&<p className="data-error" role="alert">{error}</p>}

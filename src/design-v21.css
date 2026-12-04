@@ -79,3 +79,5 @@
   .ot-today-card{padding-inline:12px}
  }
 }
+
+@media screen{.ot-nav-notice{display:flex;align-items:center;gap:8px;padding:12px;background:#FFF3E2;border-radius:12px;margin-bottom:12px;color:#6D4B26;font-size:13px;line-height:1.4}.ot-nav-notice span{flex:1}.ot-nav-notice button{min-height:44px;border:0;background:transparent;color:inherit;font-weight:650}}

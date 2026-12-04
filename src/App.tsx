@@ -1,4 +1,5 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import {allowNavigation,mutationBlocked} from './mutation-guard'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import type { User } from '@supabase/supabase-js'
 import { LayoutDashboard, Sprout, Users, Wallet, Printer, LogOut, ShieldCheck, LockKeyhole, ArrowRight, LoaderCircle, Leaf, AlertCircle, Settings, Plus } from 'lucide-react'
 import { configured, supabase, ownerUserId } from './supabase'
@@ -89,14 +90,16 @@ export function Workspace({ user, onLogout }: { user: User; onLogout: () => void
   const [route,setRoute]=useState<Route>(readRoute)
   const [quick,setQuick]=useState(false)
   const [settings,setSettings]=useState(false)
-  useEffect(()=>{const change=()=>{setRoute(readRoute());setQuick(false);setSettings(false)};window.addEventListener('hashchange',change);return()=>window.removeEventListener('hashchange',change)},[])
-  const navigate=(screen:Screen,sub?:string)=>{const next={screen,sub};const hash=routeHash(next);if(window.location.hash!==hash)window.location.hash=hash;setRoute(next);setQuick(false);window.scrollTo(0,0)}
-  const navigateToday=(sub:'pointage'|'gains')=>{try{sessionStorage.setItem('ot-day',localDay())}catch{/* optional */}navigate('recolte',sub)}
+  const [navNotice,setNavNotice]=useState(false)
+  const currentRoute=useRef(route)
+  useEffect(()=>{const change=()=>{const next=readRoute();if(routeHash(next)===routeHash(currentRoute.current))return;if(!allowNavigation()){history.replaceState(null,'',routeHash(currentRoute.current));return}currentRoute.current=next;setRoute(next);setQuick(false);setSettings(false)};const blocked=()=>{setNavNotice(true);window.scrollTo(0,0)};const unload=(e:BeforeUnloadEvent)=>{if(mutationBlocked()){e.preventDefault();e.returnValue=''}};window.addEventListener('hashchange',change);window.addEventListener('ot-navigation-blocked',blocked);window.addEventListener('beforeunload',unload);return()=>{window.removeEventListener('hashchange',change);window.removeEventListener('ot-navigation-blocked',blocked);window.removeEventListener('beforeunload',unload)}},[])
+  const navigate=(screen:Screen,sub?:string)=>{if(!allowNavigation())return;const next={screen,sub};const hash=routeHash(next);currentRoute.current=next;if(window.location.hash!==hash)window.location.hash=hash;setRoute(next);setQuick(false);setSettings(false);setNavNotice(false);window.scrollTo(0,0)}
+  const navigateToday=(sub:'pointage'|'gains')=>{if(!allowNavigation())return;try{sessionStorage.setItem('ot-day',localDay())}catch{/* optional */}navigate('recolte',sub)}
   const screen=route.screen
   const current = descriptions[screen]
   return <div className="app-shell v2 v21" data-screen={screen}>
-    <header className="topbar"><Brand /><div className="ot-header-actions">{screen!=='accueil'&&<button type="button" className="ot-shell-icon" aria-label="Nouvelle opération" onClick={()=>setQuick(true)}><Plus size={22}/></button>}<button type="button" className="ot-shell-icon ot-settings" aria-label="Paramètres" onClick={()=>setSettings(true)}><Settings size={20} strokeWidth={1.8}/></button></div></header>
-    <main className="content">
+    <header className="topbar"><Brand /><div className="ot-header-actions">{screen!=='accueil'&&<button type="button" className="ot-shell-icon" aria-label="Nouvelle opération" onClick={()=>{if(allowNavigation())setQuick(true)}}><Plus size={22}/></button>}<button type="button" className="ot-shell-icon ot-settings" aria-label="Paramètres" onClick={()=>{if(allowNavigation())setSettings(true)}}><Settings size={20} strokeWidth={1.8}/></button></div></header>
+    <main className="content">{navNotice&&<div className="ot-nav-notice" role="alert"><span>Une opération reste à confirmer. Termine-la ou vérifie son historique avant de changer d’écran.</span><button type="button" onClick={()=>setNavNotice(false)}>Fermer</button></div>}
       
       {screen!=='accueil'&&<h1>{screen==='recolte'?'Récolte':screen==='ouvriers'?'Ouvriers':screen==='caisse'?'Caisse':screen==='bilans'?'Bilans':current.heading}</h1>}
       
@@ -106,7 +109,7 @@ export function Workspace({ user, onLogout }: { user: User; onLogout: () => void
       {screen === 'caisse' && <Phase5 key={routeHash(route)} initialSection={route.sub==='sale'||route.sub==='receipt'||route.sub==='expense'?route.sub:'ledger'}/>}
       {screen === 'bilans' && <Reports/>}
     </main>
-    {settings&&<ModalSheet title="Paramètres" onClose={()=>setSettings(false)}><div className="ot-account"><span>Compte connecté</span><strong>{user.email}</strong></div><button type="button" className="v2-action" onClick={()=>{setSettings(false);navigate('bilans')}}><Printer size={20}/> Bilans et sauvegarde</button><button type="button" className="v2-action" onClick={()=>{setSettings(false);onLogout()}}><LogOut size={20}/> Se déconnecter</button><p className="ot-version">OliveTrack · V2.1</p></ModalSheet>}
+    {settings&&<ModalSheet title="Paramètres" onClose={()=>setSettings(false)}><div className="ot-account"><span>Compte connecté</span><strong>{user.email}</strong></div><button type="button" className="v2-action" onClick={()=>{setSettings(false);navigate('bilans')}}><Printer size={20}/> Bilans et sauvegarde</button><button type="button" className="v2-action" onClick={()=>{if(allowNavigation()){setSettings(false);onLogout()}}}><LogOut size={20}/> Se déconnecter</button><p className="ot-version">OliveTrack · V2.1</p></ModalSheet>}
     {quick&&<QuickActions onClose={()=>setQuick(false)} onChoose={(target,sub)=>{if(target==='recolte'&&(sub==='pointage'||sub==='gains')&&screen==='accueil')navigateToday(sub);else navigate(target,sub)}}/>}
     <nav className="bottom-nav" aria-label="Navigation principale">{tabs.map(tab => { const Icon=tab.icon; return <button key={tab.id} onClick={() => navigate(tab.id)} aria-current={screen === tab.id ? 'page' : undefined} className={screen === tab.id ? 'active' : ''}><Icon size={21}/><span>{tab.label}</span></button> })}</nav>
   </div>
@@ -119,23 +122,30 @@ export function App() {
   useEffect(() => {
     if (!supabase) { setLoading(false); return }
     let alive = true
+    let generation=0
+    let timer:ReturnType<typeof setTimeout>|undefined
     // getUser performs server-side verification rather than trusting cached session data.
-    supabase.auth.getUser().then(({ data, error }) => {
-      if (!alive) return
-      if (error && !/session missing/i.test(error.message)) setSessionError('Vérification de session indisponible. Réessaie plus tard.')
-      setUser(data.user?.id === ownerUserId ? data.user : null)
-      setLoading(false)
-    }).catch(() => { if (alive) {setSessionError('Impossible de contacter le service de connexion.');setLoading(false)} })
-    const { data: subscription } = supabase.auth.onAuthStateChange((event) => {
-      if (event === 'SIGNED_OUT') setUser(null)
-      // Do not treat a locally cached auth event as proof of authorization.
-      if (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED') {
-        void supabase?.auth.getUser().then(({ data }) => { if (alive) setUser(data.user?.id === ownerUserId ? data.user : null) })
+    const verify=async()=>{
+      const version=++generation
+      try{
+        const {data,error}=await supabase!.auth.getUser()
+        if(!alive||version!==generation)return
+        const missing=error?.name==='AuthSessionMissingError'||error?.code==='session_not_found'||/session missing/i.test(error?.message??'')
+        setSessionError(error&&!missing?'Vérification de session indisponible. Réessaie plus tard.':'')
+        setUser(data.user?.id === ownerUserId ? data.user : null)
+      }catch{if(alive&&version===generation){setUser(null);setSessionError('Impossible de contacter le service de connexion.')}}
+      finally{if(alive&&version===generation)setLoading(false)}
+    }
+    const {data:subscription}=supabase.auth.onAuthStateChange(event=>{
+      if(event==='SIGNED_OUT'){generation++;clearTimeout(timer);setUser(null);setLoading(false);setSessionError('')}
+      // Supabase holds an auth lock inside this callback. Never call its API synchronously here.
+      if(event==='INITIAL_SESSION'||event==='SIGNED_IN'||event==='TOKEN_REFRESHED'||event==='USER_UPDATED'){
+        clearTimeout(timer);timer=setTimeout(()=>{if(alive)void verify()},0)
       }
     })
-    return () => {alive=false; subscription.subscription.unsubscribe()}
+    return()=>{alive=false;generation++;clearTimeout(timer);subscription.subscription.unsubscribe()}
   }, [])
-  async function logout() { await supabase?.auth.signOut(); setUser(null) }
+  async function logout() { try{const result=await supabase?.auth.signOut({scope:'local'});setUser(null);if(result?.error)setSessionError('Déconnexion non confirmée. Vérifie ta connexion puis réessaie.')}catch{setUser(null);setSessionError('Déconnexion non confirmée. Vérifie ta connexion puis réessaie.')} }
   if (!configured || !ownerUserId) return <main className="setup-screen"><Brand/><div className="setup-card"><h1>Configuration requise</h1><p>Les paramètres publics de connexion Supabase doivent être fournis au moment du déploiement.</p><code>VITE_SUPABASE_URL</code><code>VITE_SUPABASE_PUBLISHABLE_KEY</code><code>VITE_OWNER_USER_ID</code></div></main>
   if (loading) return <main className="loading-screen"><Leaf size={36}/><p>Vérification de la session…</p></main>
   if (sessionError) return <main className="setup-screen"><Brand/><div className="setup-card"><h1>Connexion indisponible</h1><p>{sessionError}</p><button className="primary-button" onClick={() => window.location.reload()}>Réessayer</button></div></main>

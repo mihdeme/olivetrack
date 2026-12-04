@@ -1,3 +1,4 @@
+import {useMutationGuard} from './mutation-guard'
 import {DateControl} from './DateControl'
 import {useCallback,useEffect,useRef,useState,type FormEvent} from 'react'
 import {Package,Plus,RefreshCw,Check,ArrowDownLeft,ArrowUpRight} from 'lucide-react'
@@ -46,6 +47,7 @@ export function StockPanel({date}:{date:string}){
  const [movementDetail,setMovementDetail]=useState<StockMovement|null>(null)
  const [cancel,setCancel]=useState<StockMovement|null>(null)
  const [confirmAdjustment,setConfirmAdjustment]=useState(false)
+ const [abandon,setAbandon]=useState(false)
  const [movementFilter,setMovementFilter]=useState('all')
  const [more,setMore]=useState(false)
  const [busy,setBusy]=useState(false)
@@ -57,6 +59,7 @@ export function StockPanel({date}:{date:string}){
  const [adjustDate,setAdjustDate]=useState(date)
  const request=useRef(crypto.randomUUID())
  const lastPayload=useRef('')
+ useMutationGuard(Boolean(lastPayload.current))
  const reload=useCallback(async()=>{
   setBusy(true);setError('');setSummary(null);setRows([]);setDetails([]);setMore(false)
   try{const [s,m]=await Promise.all([getStockSummary(),listStockMovements({sources:sourceFilters[movementFilter]})]);setSummary(s);setRows(m.rows);setMore(m.hasMore);setDetails(await adjustmentDetails(m.rows.filter(x=>x.source==='adjustment').map(x=>x.source_id)))}catch(e){setError(msg(e));setRows([]);setMore(false)}finally{setBusy(false)}
@@ -94,8 +97,9 @@ export function StockPanel({date}:{date:string}){
    <label>Nombre de sacs<input type="number" inputMode="numeric" min="1" max="100000" step="1" value={qty} onChange={e=>setQty(e.target.value)} required disabled={busy||Boolean(lastPayload.current)}/></label>
    <label>Motif obligatoire<input maxLength={400} required value={reason} onChange={e=>setReason(e.target.value)} disabled={busy||Boolean(lastPayload.current)}/></label>
    <p>Une correction ultérieure se fait par un ajustement opposé motivé.</p>
-   {error&&<p className="data-error" role="alert">{error}</p>}{lastPayload.current&&<p>Réessaie le même ajustement. Les champs restent verrouillés pour éviter un doublon.</p>}<button className="field-primary" disabled={!valid||busy}>{lastPayload.current?'Réessayer l’ajustement':'Confirmer l’ajustement'}</button>
+   {error&&<p className="data-error" role="alert">{error}</p>}{lastPayload.current&&<><p>Réessaie le même ajustement. Les champs restent verrouillés pour éviter un doublon.</p><button type="button" className="field-quiet-button" disabled={busy} onClick={()=>setAbandon(true)}>Abandonner et actualiser</button></>}<button className="field-primary" disabled={!valid||busy}>{lastPayload.current?'Réessayer l’ajustement':'Confirmer l’ajustement'}</button>
   </form></ModalSheet>}
+  {abandon&&<ActionDialog title="Abandonner l’ajustement" detail="Le mouvement a peut-être déjà été enregistré. Consulte son historique après actualisation avant de ressaisir." danger onClose={()=>setAbandon(false)} onConfirm={async()=>{lastPayload.current='';request.current=crypto.randomUUID();setQty('');setReason('');setAdjust(false);await reload()}}/>}
   {confirmAdjustment&&<ActionDialog title="Confirmer l’ajustement" detail={(direction==='plus'?'＋':'−')+n+' sacs · '+adjustDate+' · '+reason} onClose={()=>setConfirmAdjustment(false)} onConfirm={saveAdjustment}/>}
   {error&&<p className="data-error" role="alert">{error}</p>}
   <div className="ot-stock-history"><div className="stock-heading"><h3>Mouvements de stock</h3></div>

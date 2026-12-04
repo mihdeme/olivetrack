@@ -1,3 +1,4 @@
+import {useMutationGuard} from './mutation-guard'
 import {DateControl} from './DateControl'
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { Banknote, BookOpenText, CheckCircle2, RotateCcw, ShieldAlert, ChevronLeft, ChevronRight, Search } from 'lucide-react'
@@ -44,6 +45,7 @@ export function WorkerPayroll({ workers,initialWorkerId='' }: { workers:Worker[]
   const requestId = useRef(crypto.randomUUID())
   const pendingPayment=useRef<Parameters<typeof recordPayment>[0]|null>(null)
   const [uncertain,setUncertain]=useState(false)
+ useMutationGuard(busy||uncertain)
   const refresh = useCallback(async () => {
     setLoading(true);setLoadFailed(false)
     try {

@@ -1,3 +1,4 @@
+import {useMutationGuard} from './mutation-guard'
 import {DateControl} from './DateControl'
 import {ModalSheet} from './ModalSheet'
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
@@ -90,6 +91,7 @@ export function Phase5({initialSection='ledger'}:{initialSection?:Section}={}){
  const requestKey=useRef(crypto.randomUUID())
  const pendingPayload=useRef<NewEntry|null>(null)
  const [uncertain,setUncertain]=useState(false)
+ useMutationGuard(busy||uncertain)
  const refresh=useCallback(async()=>{
   setLoaded(false);setLoadFailed(false)
   try{

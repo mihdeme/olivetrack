@@ -41,7 +41,7 @@ export const expectedSale=(grams:number,priceCents:number)=>Math.round(grams*pri
 export async function listBuyers():Promise<Buyer[]>{
  const result:Buyer[]=[]
  for(let offset=0;;offset+=500){
-  const {data,error}=await getDB().from('olives_buyers').select('id,name,phone,notes,is_active').order('name').range(offset,offset+499)
+  const {data,error}=await getDB().from('olives_buyers').select('id,name,phone,notes,is_active').order('name').order('id').range(offset,offset+499)
   if(error)throw Error(error.message)
   result.push(...(data??[]) as Buyer[])
   if((data??[]).length<500)return result
