@@ -6,7 +6,6 @@
 
 @media screen{.v2 .v2-name{background:none;border:0;font:inherit;font-weight:650;font-size:16px;text-align:left;color:inherit;padding:8px 0;overflow-wrap:anywhere}.v2 .v2-notice{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#e4efe5;color:#183b2b;padding:10px;border-radius:10px;margin-bottom:10px;font-size:14px}.v2-notice button{background:white;border:1px solid #c7dac9;border-radius:8px;padding:8px;min-height:44px;color:#183b2b}.v2 .payroll-worker-grid{max-height:250px;overflow:auto;overscroll-behavior:contain}.v2 .payroll-worker-grid button{min-height:48px}.v2 .v2-danger{background:#a13434;color:white}.v2-dialog p{font-size:15px;line-height:1.5}.v2 .p5-entry-right button,.v2 .payroll-reverse{min-height:44px}.v2 .payroll-worker-choices .field-search{margin-bottom:10px}}
 
-@media screen{.v2-periods{grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap}.v2-periods button{min-height:44px;background:#edf3ed;border:1px solid #d2e1d5;border-radius:9px;padding:8px;font-size:14px;color:#183b2b}.v2 .reports-options button strong{font-size:16px}.v2 .reports-options button small{font-size:13px;color:#526459}.v2 .reports-controls label{font-size:14px}.v2 .reports-print-btn{min-height:48px;font-size:15px}.v2 .reports-ios-hint{font-size:13px}}
 @media print{.v2-periods{display:none!important}}
 
 @media screen{.v2-correction-fields{min-width:0;border:0;padding:0;margin:0;display:flex;flex-direction:column;gap:12px}.v2-correction-fields input,.v2-correction-fields select,.v2-correction-fields textarea{min-width:0;max-width:100%}.v2-correction-fields:disabled{opacity:.75}.v2 .p5-entry-right button,.v2 .payroll-row-right button{display:flex;justify-content:center;gap:4px;margin-top:5px;width:100%}}
@@ -142,12 +141,6 @@
  .v2 .stock-form input,.v2 .stock-form select,.v2 .stock-form button,.v2 .ot-pay-date select{min-height:44px;max-width:100%;min-width:0}
  .v2 .ot-pay-date select{padding:6px 9px;border:1px solid var(--ot-border);border-radius:10px;background:white;color:var(--ot-ink)}
  .v2 .stock-movement{gap:8px;padding:8px 0}.v2 .stock-movement>div{min-width:0;overflow-wrap:anywhere}
- .v2 .reports-intro{margin:4px 0 10px}.v2 .reports-intro h2{font-size:19px;margin:0 0 4px}
- .v2 .reports-intro p{font-size:13px;margin:0}
- .v2 .reports-options{gap:5px}.v2 .reports-options button{min-height:54px;padding:8px;gap:8px;border-radius:10px}
- .v2 .reports-options button strong{font-size:15px}.v2 .reports-options button small{font-size:12px}
- .v2 .reports-controls{gap:8px;padding:10px;margin:10px 0}
- .v2 .reports-controls input{min-height:44px}
  .v2 .v2-dialog{max-height:85dvh;overflow:auto;overscroll-behavior:contain}
  .v2 .v2-dialog .field-primary,.v2 .v2-dialog .field-quiet-button{min-height:44px}
 }

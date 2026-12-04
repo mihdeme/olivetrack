@@ -1,6 +1,7 @@
+import {DateControl} from './DateControl'
 import {ModalSheet} from './ModalSheet'
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
-import { ArrowDownLeft, ArrowRight, ArrowUpRight, Check, CircleHelp, Landmark, Pencil, Plus, CalendarDays, RotateCcw, Search, Truck, ChevronLeft, ChevronRight, UsersRound, RefreshCw } from 'lucide-react'
+import { ArrowDownLeft, ArrowRight, ArrowUpRight, Check, CircleHelp, Landmark, Pencil, Plus, RotateCcw, Search, Truck, ChevronLeft, ChevronRight, UsersRound, RefreshCw } from 'lucide-react'
 import { listBuyers, saveBuyer, deleteUnusedBuyer, listLedger, createEntry, reverseEntry, totals, parseKg, parseDh, formatKg, expectedSale, methodLabels, categoryLabels, kindLabels, type Buyer, type Entry, type ExpenseCategory, type PaymentMethod, type NewEntry } from './phase5-data'
 import {EditEntryDialog,EditPaymentDialog} from './EditTransaction'
 import {ActionDialog} from './ActionDialog'
@@ -23,20 +24,6 @@ const isReversal=(kind:string)=>kind.endsWith('_reversal')
 // iOS Safari's native date text has an intrinsic width larger than narrow forms.
 // Keep the native picker for touch interaction, but paint its value ourselves in a
 // bounded wrapper so the browser cannot widen the field beyond its card.
-function DateControl({value,onChange,required=false,label}:{
- value:string;onChange:(value:string)=>void;required?:boolean;label:string
-}){
- const formatted=value?new Date(value+'T12:00:00').toLocaleDateString('fr-FR',{
-  day:'numeric',month:'short',year:'numeric'
- }):'Choisir une date'
- return <span className="p5-date-control">
-  <span className={'p5-date-value'+(value?'':' p5-date-placeholder')} aria-hidden="true">{formatted}</span>
-  <CalendarDays size={18} aria-hidden="true"/>
-  <input aria-label={label} type="date" value={value} required={required}
-   onChange={e=>onChange(e.target.value)} />
- </span>
-}
-
 type BuyerSheetProps={buyer?:Buyer;onClose:()=>void;onSaved:(id:string)=>Promise<void>}
 function BuyerSheet({buyer,onClose,onSaved}:BuyerSheetProps){
  const [name,setName]=useState(buyer?.name??'')

@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useState } from 'react'
-import { CalendarDays, CheckCircle2, FileDown, FileText, Printer, RefreshCcw, ShieldCheck } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { CalendarDays, CheckCircle2, FileDown, UsersRound, Sprout, Truck, Wallet, Package, Printer, RefreshCcw, ChevronRight, ShieldCheck } from 'lucide-react'
+import {DateControl} from './DateControl'
 import { money } from './phase3-data'
 import { formatDate, isoToday, payrollRows, harvestRows, buyerRows, financeRows, reportFinanceTotals, readReportData, period, type ReportData, type ReportKind } from './report-data'
 import './report-print.css'
@@ -16,6 +17,7 @@ const specs:{kind:ReportKind;label:string;description:string}[]=[
  {kind:'finance',label:'Bilan financier',description:'Recettes, dépenses, paies et flux financiers.'},
  {kind:'stock',label:'État du stock',description:'Stock initial, production, livraisons, ajustements et solde.'},
 ]
+const reportIcons={payroll:UsersRound,harvest:Sprout,buyers:Truck,finance:Wallet,stock:Package}
 const sum=(values:number[])=>values.reduce((a,b)=>a+b,0)
 function createContent(data:ReportData,kind:ReportKind,start:string,end:string):Content{
  if(kind==='payroll'){
@@ -150,14 +152,24 @@ export function Reports(){
  const [pending,setPending]=useState(false)
  const [error,setError]=useState('')
  const [previewScale,setPreviewScale]=useState(1)
+ const moduleRef=useRef<HTMLElement>(null)
+ const readyRef=useRef<HTMLDivElement>(null)
  useEffect(()=>{
-  function resize(){setPreviewScale(Math.min(1,Math.max(.25,(window.innerWidth-48)/794)))}
-  resize();window.addEventListener('resize',resize)
-  return()=>window.removeEventListener('resize',resize)
+  const element=moduleRef.current;if(!element)return
+  const resize=()=>setPreviewScale(Math.min(1,element.clientWidth/(210*96/25.4)))
+  resize();const observer=new ResizeObserver(resize);observer.observe(element)
+  return()=>observer.disconnect()
  },[])
  const content=useMemo(()=>snapshot?createContent(snapshot,kind,start,end):null,[snapshot,kind,start,end])
  const [prepared,setPrepared]=useState<{start:string;end:string;kind:ReportKind}|null>(null)
  const ready=Boolean(content&&prepared?.start===start&&prepared?.end===end&&prepared?.kind===kind)
+ const validPeriod=Boolean(start&&end&&start<=end)
+ const pageCount=ready&&content?paginate(content.rows,kind==='finance').length:0
+ useEffect(()=>{if(ready)readyRef.current?.scrollIntoView({block:'start'})},[ready])
+ function invalidate(){setPrepared(null);setError('')}
+ function setPeriod(from:string,to:string){setStart(from);setEnd(to);invalidate()}
+ function updateStart(value:string){setStart(value);invalidate()}
+ function updateEnd(value:string){setEnd(value);invalidate()}
  async function prepare(){
   if(!start||!end||start>end){setError('La date de début doit précéder la date de fin.');return}
   setPending(true);setError('');setPrepared(null)
@@ -168,7 +180,7 @@ export function Reports(){
   }catch(e){setError(errorMessage(e));setSnapshot(null);setPrepared(null)}
   finally{setPending(false)}
  }
- function updateKind(k:ReportKind){setKind(k);setPrepared(null)}
+ function updateKind(k:ReportKind){setKind(k);invalidate()}
  function print(){
   if(!ready)return
   // Refuse to silently print clipped content, regardless of long names or browser font metrics.
@@ -176,28 +188,29 @@ export function Reports(){
   const clipped=pages.some(page=>{
    const footer=page.querySelector('.report-footer')?.getBoundingClientRect()
    const body=page.querySelector('.report-notes')??page.querySelector('.report-table')
-   return !footer||!body||body.getBoundingClientRect().bottom>footer.top-4
+   const scale=page.getBoundingClientRect().width/page.offsetWidth
+   return !footer||!body||body.getBoundingClientRect().bottom>footer.top-4*scale
   })
   if(!pages.length||clipped){setError('Une page dépasse la zone imprimable. Réduis la période ou signale ce rapport avant impression.');return}
   window.print()
  }
- return <section className="reports-module">
-  <div className="reports-intro"><h2>Choisir un rapport</h2><p>Documents A4 à imprimer ou enregistrer en PDF.</p></div>
-  <div className="reports-options">{specs.map(s=><button key={s.kind} type="button" disabled={pending} className={kind===s.kind?'chosen':''} onClick={()=>updateKind(s.kind)}><FileText size={19}/><span><strong>{s.label}</strong><small>{s.description}</small></span></button>)}</div>
-  <div className="reports-controls"><div className="v2-periods"><button type="button" disabled={pending} onClick={()=>{setStart(isoToday());setEnd(isoToday());setPrepared(null)}}>Aujourd’hui</button><button type="button" disabled={pending} onClick={()=>{const d=new Date();d.setDate(d.getDate()-6);setStart([d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-"));setEnd(isoToday());setPrepared(null)}}>7 derniers jours</button><button type="button" disabled={pending} onClick={()=>{setStart(firstDay());setEnd(isoToday());setPrepared(null)}}>Ce mois</button></div>
-   <label>Du<input type="date" disabled={pending} value={start} onChange={e=>{setStart(e.target.value);setPrepared(null)}}/></label>
-   <label>Au<input type="date" disabled={pending} value={end} onChange={e=>{setEnd(e.target.value);setPrepared(null)}}/></label>
-   <button type="button" className="field-primary" disabled={pending||!start||!end} onClick={()=>void prepare()}><RefreshCcw size={17}/>{pending?'Préparation…':'Générer l’aperçu A4'}</button>
+ return <section className="reports-module" ref={moduleRef}>
+  <div className="reports-intro"><p>Documents de campagne · Format A4</p><h2>Choisir un rapport</h2></div>
+  <div className="reports-options" role="group" aria-label="Type de rapport">{specs.map(s=>{const Icon=reportIcons[s.kind];return <button key={s.kind} type="button" disabled={pending} aria-pressed={kind===s.kind} className={kind===s.kind?'chosen':''} onClick={()=>updateKind(s.kind)}><span className="ot-report-icon"><Icon size={20} strokeWidth={1.8}/></span><span className="ot-report-copy"><strong>{s.label}</strong><small>{s.description}</small></span>{kind===s.kind?<CheckCircle2 className="ot-report-selected" size={20}/>:<ChevronRight className="ot-report-chevron" size={17}/>}</button>})}</div>
+  <section className="reports-controls" aria-label="Période du rapport"><h2>Période</h2><div className="v2-periods">{(()=>{const today=isoToday(),d=new Date();d.setDate(d.getDate()-6);const week=[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');return [{label:'Aujourd’hui',from:today},{label:'7 derniers jours',from:week},{label:'Ce mois',from:firstDay()}].map(r=><button key={r.label} type="button" disabled={pending} aria-pressed={start===r.from&&end===today} onClick={()=>setPeriod(r.from,today)}>{r.label}</button>)})()}</div>
+   <div className="ot-report-dates"><label>Du<DateControl label="Du" required disabled={pending} value={start} onChange={updateStart}/></label><label>Au<DateControl label="Au" required disabled={pending} value={end} onChange={updateEnd}/></label></div>
+   {!validPeriod&&<p className="data-error" role="alert">Choisis une date de début antérieure ou égale à la date de fin.</p>}
+   <button type="button" className="field-primary" disabled={pending||!validPeriod} onClick={()=>void prepare()}><RefreshCcw size={18}/>{pending?'Préparation…':'Générer l’aperçu A4'}</button>
    {error&&<p className="data-error" role="alert">{error}</p>}
-  </div>
-  {ready&&content&&<div className="reports-ready">
-   <div className="reports-ready-actions"><div><CheckCircle2 size={19}/><span><strong>Rapport prêt</strong><small>{content.rows.length} lignes · {paginate(content.rows,kind==='finance').length} page(s) A4</small></span></div>
-    <button type="button" className="reports-print-btn" onClick={print}><FileDown size={17}/> Imprimer / Enregistrer PDF</button>
+  </section>
+  {ready&&content&&<div className="reports-ready" ref={readyRef}>
+   <div className="reports-ready-actions"><div><CheckCircle2 size={21}/><span><strong>Rapport prêt</strong><small>{content.rows.length} {content.rows.length===1?'ligne':'lignes'} · {pageCount} {pageCount===1?'page':'pages'} A4</small></span></div>
+    <button type="button" className="reports-print-btn" onClick={print}><FileDown size={19}/> Imprimer / Enregistrer PDF</button>
    </div>
-   <p className="reports-ios-hint"><ShieldCheck size={15}/> Sur iPhone, touche « Imprimer / Enregistrer PDF », ouvre l’aperçu d’impression puis utilise Partager → Enregistrer dans Fichiers pour conserver le PDF.</p>
-   <div className="reports-viewport" style={{height:Math.ceil(paginate(content.rows,kind==='finance').length*295*96/25.4*previewScale)}}><div className="reports-zoom" style={{transform:`scale(${previewScale})`}}><Pages content={content} start={start} end={end} generated={generated}/></div></div>
+   <details className="reports-ios-hint"><summary><ShieldCheck size={16}/> Comment enregistrer le PDF sur iPhone ?</summary><p>Ouvre l’aperçu d’impression, puis utilise Partager → Enregistrer dans Fichiers pour conserver le PDF.</p></details>
+   <div className="reports-viewport" style={{height:Math.ceil(pageCount*295*96/25.4*previewScale)}}><div className="reports-zoom" style={{transform:`scale(${previewScale})`}}><Pages content={content} start={start} end={end} generated={generated}/></div></div>
   </div>}
-  {!ready&&<div className="reports-empty"><Printer size={24}/><strong>Ton document apparaîtra ici</strong><span>Choisis le rapport et les dates, puis génère l’aperçu avant impression.</span></div>}
+  {!ready&&<div className="reports-empty"><Printer size={22}/><span>{pending?'Lecture des données de campagne…':'Ton aperçu A4 apparaîtra ici.'}</span></div>}
   <BackupPanel/>
  </section>
 }

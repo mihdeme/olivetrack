@@ -185,8 +185,6 @@
  .ot-payroll-hero-breakdown strong{font-size:16px;font-weight:650;overflow-wrap:anywhere}
  .v2.v21 .payroll .ot-pay-date{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px 0}
  .ot-pay-date>span:first-child{flex:1;min-width:0}
- .ot-pay-date-control{position:relative;display:flex;align-items:center;justify-content:center;gap:6px;padding:0 10px;background:white;border-radius:12px;color:var(--ds-primary);min-height:44px;min-width:0;flex-shrink:0;font-size:14px;overflow:hidden}
- .v2.v21 .ot-pay-date-control input[type=date]{position:absolute;inset:0;width:100%;height:100%;min-width:0;max-width:100%;opacity:0;margin:0;padding:0;cursor:pointer}
  .v2.v21 .payroll>.field-primary{display:flex;justify-content:center;align-items:center;gap:8px;margin:12px 0 24px}
  .v2.v21 .payroll-worker-choices,.v2.v21 .payroll-editor,.v2.v21 .payroll-history{background:transparent;border:0;padding:0;margin:16px 0}
  .v2.v21 .payroll-worker-choices h3,.v2.v21 .payroll-history h3{font-size:18px;color:var(--ds-primary);margin:0 0 12px}
@@ -314,7 +312,7 @@
  .v2.v21 .p5-form{gap:12px}
  .ot-cash-fields{border:0;padding:0;margin:0;min-width:0;display:grid;gap:12px}
  .v2.v21 .p5-field{font-size:13px;color:var(--ds-muted);font-weight:600}
- .v2.v21 .p5-field :is(input,select,textarea),.v2.v21 .p5-field .p5-date-control{border:1px solid var(--ds-line);background:var(--ds-paper);color:var(--ds-text);border-radius:12px}
+ .v2.v21 .p5-field :is(input,select,textarea){border:1px solid var(--ds-line);background:var(--ds-paper);color:var(--ds-text);border-radius:12px}
  .v2.v21 .p5 .field-primary,.v2.v21 .stock-panel>.field-primary{background:var(--ds-primary);min-height:48px;border-radius:12px;font-size:14px;font-weight:650}
  .v2.v21 .p5-subaction{border:0;background:var(--ds-soft);min-height:44px;padding:8px;font-size:12px;color:var(--ds-primary)}
  .v2.v21 .p5 .ot-buyer-balance{border:0;background:var(--ds-paper);padding:0 12px;border-radius:12px}
@@ -372,5 +370,65 @@
  .v2.v21 .ot-cash-actions{margin:12px 0}
  .v2.v21 .p5-section-heading .ot-shell-icon{margin-block:-4px}
  .v2.v21 .ot-stock-history .ot-pay-date{font-size:13px;color:var(--ds-muted)}
- .v2.v21 .stock-form .stock-date{min-width:0;width:100%;max-width:100%;box-sizing:border-box;-webkit-min-logical-width:0}
+}
+
+/* GO 4 — shared form primitives and report workspace. No A4 document rules here. */
+@media screen{
+ .v2.v21 .ot-date-control{position:relative;isolation:isolate;display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-width:0;max-width:100%;height:48px;box-sizing:border-box;padding:0 10px;border:1px solid var(--ds-line);border-radius:12px;background:var(--ds-paper);color:var(--ds-primary);overflow:hidden}
+ .ot-date-control svg{flex-shrink:0;pointer-events:none;color:var(--ds-muted)}
+ .ot-date-value{font-size:14px;font-weight:650;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
+ .ot-date-placeholder .ot-date-value{font-weight:500;color:var(--ds-muted)}
+ .v2.v21 .ot-date-control input[type="date"]{position:absolute!important;inset:0!important;width:100%!important;max-width:100%!important;min-width:0!important;height:100%!important;min-height:0!important;opacity:0!important;margin:0!important;padding:0!important;border:0!important;box-shadow:none!important;z-index:1;box-sizing:border-box!important;cursor:pointer;-webkit-min-logical-width:0;-webkit-appearance:none;appearance:none}
+ .v2.v21 .ot-date-control:focus-within{outline:2px solid var(--ds-primary);outline-offset:2px}
+ .ot-date-control:has(input:disabled){opacity:.65}
+ .v2.v21 .payroll .ot-pay-date .ot-date-control{width:auto;min-width:135px;flex-shrink:0;background:white;border:0}
+ .v2.v21 :is(.field-sheet-form,.payroll-form,.harvest-form,.stock-form,.p5-form,.editor) :is(input:not([type=checkbox]):not([type=date]),select,textarea){font-family:inherit;font-size:16px;color:var(--ds-text);min-width:0;max-width:100%;border-radius:12px;border:1px solid var(--ds-line);background:var(--ds-paper)}
+ .v2.v21 :is(.field-sheet-form,.payroll-form,.harvest-form,.stock-form,.p5-form,.editor) :is(input:not([type=checkbox]),select){min-height:44px}
+ .v2.v21 :is(.field-sheet-form,.payroll-form,.harvest-form,.stock-form,.p5-form,.editor) :is(input,select,textarea):focus-visible{outline:2px solid var(--ds-primary);outline-offset:1px}
+ .v2.v21 .p5-filter{display:grid;grid-template-columns:repeat(5,minmax(0,auto));gap:2px}
+ .v2.v21 .p5-filter button{white-space:nowrap;min-width:0;padding-inline:4px}
+ .v2.v21[data-screen=bilans] .content{padding:12px 20px calc(88px + env(safe-area-inset-bottom,0px));max-width:600px}
+ .v2.v21[data-screen=bilans] .content>h1{font-size:30px;line-height:1.12;letter-spacing:-1px;color:var(--ds-primary);margin:0 0 8px}
+ .reports-module{min-width:0;width:100%;display:grid;gap:16px}
+ .reports-intro p{font-size:12px;color:var(--ds-muted);margin:0 0 12px}
+ .v2.v21 .reports-intro h2,.v2.v21 .reports-controls h2{font-size:18px;font-weight:700;color:var(--ds-primary);letter-spacing:-.4px;margin:0}
+ .reports-options{background:white;border-radius:16px;padding:0 12px;min-width:0;overflow:hidden}
+ .reports-options button{display:flex;align-items:center;gap:10px;width:100%;min-height:60px;padding:10px 0;border:0;border-bottom:1px solid var(--ds-line);background:white;text-align:left;color:var(--ds-text)}
+ .reports-options button:last-child{border-bottom:0}
+ .ot-report-icon{width:36px;height:36px;flex-shrink:0;background:var(--ds-soft);color:var(--ds-primary);border-radius:10px;display:grid;place-items:center}
+ .ot-report-copy{display:grid;flex:1;min-width:0;gap:4px}.ot-report-copy strong{font-size:14px;font-weight:650;color:var(--ds-text);line-height:1.25}.ot-report-copy small{font-size:11px;line-height:1.35;color:var(--ds-muted)}
+ .reports-options button.chosen .ot-report-icon{background:var(--ds-primary);color:white}
+ .reports-options button.chosen .ot-report-copy strong{color:var(--ds-primary)}
+ .ot-report-selected{color:var(--ds-success);flex-shrink:0}.ot-report-chevron{color:#89958C;flex-shrink:0}
+ .reports-controls{background:white;border-radius:16px;padding:16px;min-width:0;display:grid;gap:12px}
+ .v2-periods{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+ .v2-periods button{border:0;background:var(--ds-paper);color:var(--ds-muted);border-radius:10px;min-height:44px;padding:6px 4px;font-size:12px;font-weight:600;line-height:1.25}
+ .v2-periods button[aria-pressed=true]{background:var(--ds-soft);color:var(--ds-primary);font-weight:700}
+ .ot-report-dates{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+ .ot-report-dates label{display:grid;min-width:0;gap:6px;color:var(--ds-muted);font-size:13px;font-weight:600}
+ .reports-controls .field-primary,.reports-print-btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:48px;padding:10px 12px;border:0;border-radius:12px;background:var(--ds-primary);color:white;font-size:14px;font-weight:650}
+ .reports-controls .data-error{margin:0;font-size:13px}
+ .reports-ready{min-width:0;display:grid;gap:12px;scroll-margin-top:calc(68px + env(safe-area-inset-top,0px))}
+ .reports-ready-actions{display:grid;gap:12px;background:var(--ds-soft);padding:16px;border-radius:16px}
+ .reports-ready-actions>div{display:flex;align-items:center;gap:10px;color:var(--ds-success)}.reports-ready-actions>div span{display:grid;gap:3px}
+ .reports-ready-actions strong{font-size:15px;color:var(--ds-primary)}.reports-ready-actions small{font-size:12px;color:var(--ds-muted)}
+ .reports-ios-hint{color:var(--ds-muted);font-size:12px;line-height:1.5}
+ .reports-ios-hint summary{display:flex;align-items:center;gap:8px;min-height:44px;cursor:pointer;list-style:none}
+ .reports-ios-hint summary::-webkit-details-marker{display:none}.reports-ios-hint p{margin:0 0 8px 24px}
+ .reports-viewport{width:100%;overflow:hidden;min-width:0;background:var(--ds-soft);border-radius:10px}
+ .reports-zoom{transform-origin:top left;width:210mm;min-width:210mm}
+ .reports-empty{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;font-size:13px;color:var(--ds-muted);text-align:center}
+ .backup-panel{min-width:0;margin:0 0 12px;border-top:1px solid var(--ds-line);color:var(--ds-muted)}
+ .backup-panel-title{display:flex;align-items:center;gap:10px;min-height:60px;padding:8px 0;cursor:pointer;list-style:none;color:var(--ds-primary)}
+ .backup-panel-title::-webkit-details-marker{display:none}.backup-panel-title:after{content:"+";margin-left:auto;font-size:20px}.backup-panel[open] .backup-panel-title:after{content:"−"}
+ .backup-panel-title span{min-width:0;flex:1;display:grid;gap:3px}.backup-panel-title strong{font-size:14px}.backup-panel-title small{font-size:11px;color:var(--ds-muted)}
+ .backup-content{background:white;border-radius:16px;padding:16px;font-size:13px;line-height:1.5}.backup-content p{margin:0 0 12px}
+ .backup-export{display:flex;justify-content:center;align-items:center;gap:8px;width:100%;min-height:48px;border:0;background:var(--ds-primary);color:white;border-radius:12px;font-size:14px;font-weight:650;padding:8px}
+ .backup-caution,.backup-success{display:flex;align-items:flex-start;gap:8px;margin:12px 0 0;font-size:12px;line-height:1.5}.backup-caution{color:#88633E}.backup-success{color:var(--ds-success)}.backup-caution svg,.backup-success svg{flex-shrink:0}
+ @media(max-width:350px){
+ .v2.v21[data-screen=bilans] .content{padding-inline:16px}
+ .reports-controls{padding:12px}.ot-report-dates{gap:8px}.v2.v21 .ot-date-control{padding-inline:6px;gap:4px}.ot-date-value{font-size:12px}
+ .ot-date-control svg{width:14px;height:14px}.v2-periods button{font-size:11px}
+ .v2.v21 .p5-filter button{font-size:10px;padding-inline:1px}
+ }
 }

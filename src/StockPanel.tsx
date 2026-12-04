@@ -1,3 +1,4 @@
+import {DateControl} from './DateControl'
 import {useCallback,useEffect,useRef,useState,type FormEvent} from 'react'
 import {Package,Plus,RefreshCw,Check,ArrowDownLeft,ArrowUpRight} from 'lucide-react'
 import {ModalSheet} from './ModalSheet'
@@ -89,7 +90,7 @@ export function StockPanel({date}:{date:string}){
   <button type="button" className="field-primary" disabled={busy||!summary} onClick={()=>{setAdjust(true);if(!lastPayload.current)setAdjustDate(date)}}><Plus size={18}/> Ajuster le stock</button>
   {adjust&&<ModalSheet title="Ajuster le stock" busy={busy||confirmAdjustment} onClose={()=>setAdjust(false)}><form className="stock-form" onSubmit={submit}>
    <label>Nature<select value={direction} onChange={e=>setDirection(e.target.value as 'plus'|'minus')} disabled={busy||Boolean(lastPayload.current)}><option value="plus">Entrée / stock initial</option><option value="minus">Sortie / perte</option></select></label>
-   <label>Date<input className="stock-date" type="date" required value={adjustDate} onChange={e=>setAdjustDate(e.target.value)} disabled={busy||Boolean(lastPayload.current)}/></label>
+   <label>Date<DateControl label="Date" required value={adjustDate} onChange={setAdjustDate} disabled={busy||Boolean(lastPayload.current)}/></label>
    <label>Nombre de sacs<input type="number" inputMode="numeric" min="1" max="100000" step="1" value={qty} onChange={e=>setQty(e.target.value)} required disabled={busy||Boolean(lastPayload.current)}/></label>
    <label>Motif obligatoire<input maxLength={400} required value={reason} onChange={e=>setReason(e.target.value)} disabled={busy||Boolean(lastPayload.current)}/></label>
    <p>Une correction ultérieure se fait par un ajustement opposé motivé.</p>

@@ -45,7 +45,7 @@ test('Phase 5 UI supports buyers, deliveries, receipts, expenses and correction 
  assert.match(app,/<Phase5[^>]*initialSection=/)
  for(const term of ['listBuyers','listLedger','createEntry','reverseEntry','Encaissements','Dépenses','Pesées & ventes','Journal','Acheteur'])
   assert.match(ui,new RegExp(term))
- assert.match(ui,/type="date"/)
+ assert.match(ui,/<DateControl/)
  assert.match(ui,/p5-buyers/)
  assert.match(ui,/aria-label="Acheteur"/)
  assert.match(ui,/Modifier l’acheteur/)

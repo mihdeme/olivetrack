@@ -1,30 +1,22 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-const ui=readFileSync('src/Phase5.tsx','utf8')
-const css=readFileSync('src/mobile-overflow.css','utf8')
-test('Delivery, receipt, expense and harvest dates use the same bounded native picker',()=>{
- assert.match(ui,/function DateControl/)
+const read=p=>readFileSync('src/'+p,'utf8')
+const ui=read('Phase5.tsx'),date=read('DateControl.tsx'),css=read('design-v21.css')
+test('All standard operation dates share the bounded native picker',()=>{
+ for(const file of ['Phase5.tsx','Phase4.tsx','Reports.tsx','StockPanel.tsx','EditTransaction.tsx']){assert.match(read(file),/import \{DateControl\}/);assert.match(read(file),/<DateControl/);assert.doesNotMatch(read(file),/<input[^>]*type="date"/)}
  assert.match(ui,/value=\{date\} onChange=\{setDate\}/)
  assert.match(ui,/value=\{harvestDate\} onChange=\{setHarvestDate\}/)
- assert.match(ui,/type="date"/)
- assert.match(ui,/toLocaleDateString\('fr-FR'/)
- assert.doesNotMatch(ui,/className="p5-field">Date de récolte \(facultative\)<input/)
+ assert.match(date,/type="date"/);assert.match(date,/toLocaleDateString\('fr-FR'/)
 })
-test('Native iOS input is clipped and can still receive touch, keyboard and accessibility',()=>{
- assert.match(css,/\.p5-field \.p5-date-control\{/)
- assert.match(css,/overflow:hidden/)
+test('Native iOS input is bounded, accessible and interactive',()=>{
+ assert.match(css,/\.ot-date-control\{/);assert.match(css,/overflow:hidden/)
  assert.match(css,/position:absolute!important;inset:0!important/)
  assert.match(css,/width:100%!important;max-width:100%!important;min-width:0!important/)
- assert.match(css,/opacity:0!important/)
- assert.match(css,/focus-within/)
- assert.match(ui,/aria-label=\{label\}/)
- assert.match(ui,/onChange=\{e=>onChange\(e.target.value\)\}/)
+ assert.match(css,/opacity:0!important/);assert.match(css,/focus-within/)
+ assert.match(date,/aria-label=\{label\}/);assert.match(date,/onChange=\{e=>onChange\(e.target.value\)\}/)
 })
-
-test('Finance subnavigation is a 2-column grid on iPhone rather than overflowing',()=>{
- assert.match(css,/@media\(max-width:600px\)/)
- assert.match(css,/\.p5-tabs\{display:grid;grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/)
- assert.match(css,/\.p5-tabs button\{min-width:0;max-width:100%/)
- assert.match(css,/\.p5-two:has\(input\[type="date"\]\)/)
+test('Report date columns are bounded independently; finance filters fit in one row',()=>{
+ assert.match(css,/\.ot-report-dates\{display:grid;grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/)
+ assert.match(css,/\.p5-filter\{display:grid;grid-template-columns:repeat\(5,minmax\(0,auto\)\)/)
 })

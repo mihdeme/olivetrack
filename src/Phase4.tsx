@@ -1,5 +1,6 @@
+import {DateControl} from './DateControl'
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
-import { Banknote, BookOpenText, CalendarDays, CheckCircle2, RotateCcw, ShieldAlert, ChevronLeft, ChevronRight, Search } from 'lucide-react'
+import { Banknote, BookOpenText, CheckCircle2, RotateCcw, ShieldAlert, ChevronLeft, ChevronRight, Search } from 'lucide-react'
 import {WeeklyBatch} from './WeeklyBatch'
 import {EditPaymentDialog} from './EditTransaction'
 import {ActionDialog} from './ActionDialog'
@@ -108,7 +109,7 @@ export function WorkerPayroll({ workers,initialWorkerId='' }: { workers:Worker[]
     {error && <p className="data-error" role="alert">{error}</p>}
     {success && <p className="payroll-success" role="status"><CheckCircle2 size={17}/>{success}</p>}
     {loading ? <p className="quiet">Chargement du journal…</p> : loadFailed ? <button type="button" className="field-quiet-button" onClick={()=>void refresh()}>Réessayer le chargement</button> : workers.length===0 ? <div className="muted-panel">Ajoute d'abord des ouvriers dans le registre.</div> : <>
-      <label className="ot-pay-date" htmlFor="pay-date"><span>Date réelle du versement</span><span className="ot-pay-date-control"><CalendarDays size={17}/><span aria-hidden="true">{new Date(date+'T12:00:00').toLocaleDateString('fr-FR',{day:'numeric',month:'short',year:'numeric'})}</span><input id="pay-date" disabled={busy||uncertain} type="date" required value={date} onChange={e=>{if(e.target.value){setDate(e.target.value);clearRequest()}}}/></span></label>
+      <label className="ot-pay-date" htmlFor="pay-date"><span>Date réelle du versement</span><DateControl id="pay-date" label="Date réelle du versement" disabled={busy||uncertain} required value={date} onChange={value=>{if(value){setDate(value);clearRequest()}}}/></label>
       <button type="button" className="field-primary" disabled={busy||uncertain||!date||!candidates.length} onClick={()=>setBatch(true)}><Banknote size={20}/> Paie collective · {candidates.length} à régler</button>{!selectedWorker&&<section className="payroll-worker-choices">
         <h3>Soldes par ouvrier</h3>
         <label className="field-search"><Search size={18}/><input type="search" aria-label="Rechercher un ouvrier à payer" placeholder="Rechercher un ouvrier" value={search} onChange={e=>setSearch(e.target.value)}/></label><label className="ot-due-filter"><input type="checkbox" checked={onlyDue} onChange={e=>setOnlyDue(e.target.checked)}/> Uniquement les soldes positifs</label><div className="payroll-worker-grid">{workers.filter(w=>w.full_name.toLocaleLowerCase("fr").includes(search.toLocaleLowerCase("fr"))&&(!onlyDue||summarizeWorker(w.id,earnings,payments).due>0)).map(w => {
