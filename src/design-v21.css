@@ -246,3 +246,21 @@
  .v2.v21 .payroll-row-main strong{font-size:14px}.v2.v21 .payroll-row-main small{font-size:12px;color:var(--ds-muted)}
  .v2.v21 .payroll-row-right button{color:var(--ds-primary);background:var(--ds-soft);border-radius:9px;padding:4px 8px}
 }
+
+@media screen{
+ .v2.v21 .field-primary.v2-danger,.v2.v21 .field-sheet-form .field-primary.v2-danger{background:var(--ds-danger);color:white}
+ .ot-status-transition{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:8px}
+ .ot-status-transition>div{background:var(--ds-paper);border-radius:12px;padding:12px;display:grid;gap:6px;min-width:0}
+ .ot-status-transition>div:last-child{background:var(--ds-soft)}
+ .ot-status-transition small,.ot-status-transition span{font-size:12px;color:var(--ds-muted)}
+ .ot-status-transition strong{font-size:14px;color:var(--ds-primary);overflow-wrap:anywhere;line-height:1.3}
+ .ot-status-transition>svg{color:var(--ds-primary)}
+ .ot-status-amounts{display:grid;gap:8px;border-radius:12px;background:var(--ds-paper);padding:12px}
+ .ot-status-amounts>div{display:flex;justify-content:space-between;gap:12px;font-size:13px;align-items:baseline}
+ .ot-status-amounts strong{text-align:right;color:var(--ds-primary);overflow-wrap:anywhere}
+ .v2.v21 .ot-status-impact{font-size:13px;color:var(--ds-muted);line-height:1.45;margin:0}
+ .v2.v21 .field-status-sheet .field-sheet-form h3{margin:0;font-size:18px}
+ .v2.v21 .ot-batch-sheet .field-search{width:100%;max-width:100%;margin:0}
+ .v2.v21 .ot-batch-sheet .field-search input{width:100%;max-width:100%;min-width:0}
+ .v2.v21 .payroll-editor .ot-selected-worker{font-size:22px}
+}

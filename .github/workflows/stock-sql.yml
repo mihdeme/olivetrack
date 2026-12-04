@@ -1,7 +1,7 @@
 name: Stock SQL integration
 on:
   push:
-    branches: ['phase-8-stock-finance', 'phase-9-ux-v2']
+    branches: ['phase-8-stock-finance', 'phase-9-ux-v2', 'phase-10-redesign-v21']
   pull_request:
     branches: [main]
 permissions:

@@ -65,15 +65,7 @@ export function WorkerStatusSheet({worker,day,attendance,individual,groups,locke
   setReview(true);setError('')
  }
  const delta=projected===null?-previous:projected-previous
- const reviewLines = [
-   `Changer le statut de ${worker.full_name} pour le ${day.work_date} ?`,
-   `${names[initial]} → ${names[status]}`,
-   ...(individual?[ `Ancien gain individuel : ${money(previous)}`]:[]),
-   ...(projected!==null?[`Nouveau gain individuel : ${money(projected)}`]:[]),
-   ...(delta!==0?[`Variation du gain individuel : ${delta>0?'+':'−'}${money(Math.abs(delta))}`]:[]),
-   ...(sackDelta!==0?[reclassify?'Production physique conservée par reclassement.':`Variation physique : ${sackDelta} sacs.`]:[]),
-   'Les paiements déjà effectués ne seront pas modifiés. Le solde restant sera recalculé.',
-  ]
+
  async function save(){
   if(!changed||invalid||pending||impossible||locked)return
   setPending(true);setError('')
@@ -86,8 +78,8 @@ export function WorkerStatusSheet({worker,day,attendance,individual,groups,locke
   }catch(e){setError(e instanceof Error?e.message:'Changement impossible.')}
   finally{setPending(false)}
  }
- return <ModalSheet title={worker.full_name} subtitle={'Journée du '+day.work_date} busy={pending} onClose={onClose} className="field-status-sheet">
-   {review?<div className="field-sheet-form"><h3>Vérifier le changement</h3><ul className="ot-review-list">{reviewLines.map((line,i)=><li key={i}>{line}</li>)}</ul>{error&&<p role="alert" className="data-error">{error}</p>}<button className="field-primary" disabled={pending} onClick={()=>void save()}>{pending?'Enregistrement…':'Appliquer le changement'}</button><button type="button" className="field-quiet-button" disabled={pending} onClick={()=>setReview(false)}>Revenir au formulaire</button></div>:<>   <form onSubmit={e=>void submit(e)} className="field-sheet-form">
+ return <ModalSheet title={worker.full_name} subtitle={new Date(day.work_date+'T12:00:00').toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric'})} busy={pending} onClose={onClose} className="field-status-sheet">
+   {review?<div className="field-sheet-form"><h3>Vérifier le changement</h3><div className="ot-status-transition"><div><small>Statut actuel</small><strong>{names[initial]}</strong></div><ArrowRightLeft size={19}/><div><small>Nouveau statut</small><strong>{names[status]}</strong>{status==='group'&&<span>{groups.find(g=>g.id===groupId)?.name}</span>}</div></div>{(individual||projected!==null)&&<div className="ot-status-amounts">{individual&&<div><span>Ancien gain individuel</span><strong>{money(previous)}</strong></div>}{projected!==null&&<div><span>Nouveau gain individuel</span><strong>{money(projected)}</strong></div>}{delta!==0&&<div><span>Variation du gain</span><strong>{delta>0?'+':'−'}{money(Math.abs(delta))}</strong></div>}</div>}{sackDelta!==0&&<p className="ot-status-impact">{reclassify?'Production physique conservée par reclassement.':`Variation physique : ${sackDelta>0?'+':''}${sackDelta} sacs.`}</p>}<p className="ot-status-impact">Les paiements déjà effectués ne seront pas modifiés. Le solde restant sera recalculé.</p>{error&&<p role="alert" className="data-error">{error}</p>}<button className="field-primary" disabled={pending} onClick={()=>void save()}>{pending?'Enregistrement…':'Appliquer le changement'}</button><button type="button" className="field-quiet-button" disabled={pending} onClick={()=>setReview(false)}>Revenir au formulaire</button></div>:<>   <form onSubmit={e=>void submit(e)} className="field-sheet-form">
     <label>Statut de cet ouvrier
      <select value={status} onChange={e=>chooseMode(e.target.value as DayStatus)}>
       <option value="absent">Absent</option>
