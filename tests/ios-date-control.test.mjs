@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 const read=p=>readFileSync('src/'+p,'utf8')
-const ui=read('Phase5.tsx'),date=read('DateControl.tsx'),css=read('design-v21.css')
+const ui=read('Phase5.tsx'),date=read('DateControl.tsx'),css=read('design-reports.css')
 test('All standard operation dates share the bounded native picker',()=>{
  for(const file of ['Phase5.tsx','Phase4.tsx','Reports.tsx','StockPanel.tsx','EditTransaction.tsx']){assert.match(read(file),/import \{DateControl\}/);assert.match(read(file),/<DateControl/);assert.doesNotMatch(read(file),/<input[^>]*type="date"/)}
  assert.match(ui,/value=\{date\} onChange=\{setDate\}/)

@@ -1,0 +1,190 @@
+/* GO 2 — field work and payroll. Shared tokens, grouped lists, quiet controls. */
+@media screen {
+ .ot-sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+ .v2.v21:is([data-screen=recolte],[data-screen=ouvriers]) .content{padding:12px 20px calc(88px + env(safe-area-inset-bottom,0px));max-width:600px}
+ .v2.v21:is([data-screen=recolte],[data-screen=ouvriers]) .content>h1{font-size:30px;font-weight:730;color:var(--ds-primary);line-height:1.12;letter-spacing:-1px;margin:0 0 12px}
+ .v2.v21 .field-day{animation:none}
+ .v2.v21 .ot-day-date{margin:0 0 8px;gap:8px}
+ .v2.v21 .ot-day-date .field-icon{border:0;background:transparent;color:var(--ds-primary);border-radius:50%}
+ .v2.v21 .ot-day-date .field-date-label{background:transparent;border:0;color:var(--ds-primary);gap:8px}
+ .v2.v21 .ot-day-date .ot-date-text{font-size:15px;font-weight:650}
+ .v2.v21 .ot-day-hero{background:var(--ds-primary);border:0;border-radius:16px;color:white;padding:12px 16px}
+ .v2.v21 .ot-day-hero .field-hero-stats{border:0;padding:0;grid-template-columns:.9fr .8fr 1.3fr;gap:8px}
+ .v2.v21 .ot-day-hero .field-hero-stats>div{border:0;padding:0}
+ .v2.v21 .ot-day-hero .field-hero-stats span{color:#CFDED3;font-size:11px;margin:0 0 4px}
+ .v2.v21 .ot-day-hero .field-hero-stats strong,.v2.v21 .ot-day-hero .field-hero-stats>div:last-child strong{color:white;font-size:20px;font-weight:650;letter-spacing:-.5px;font-variant-numeric:tabular-nums}
+ .v2.v21 .ot-day-hero .field-hero-stats>div:last-child strong{font-size:15px}
+ .v2.v21 .ot-day-hero .field-hero-stats strong small{color:#CFDED3;font-size:12px}
+ .ot-day-progress{height:4px;background:#ffffff24;border-radius:5px;overflow:hidden;margin-top:12px}
+ .ot-day-progress span{display:block;background:#B9CEAA;height:100%;border-radius:5px}
+ .v2.v21 .field-segments,.v2.v21 .worker-tabs{background:transparent;border:0;border-bottom:1px solid var(--ds-line);border-radius:0;padding:0;gap:0;margin:12px 0}
+ .v2.v21 .field-segments button,.v2.v21 .worker-tabs button{background:transparent;box-shadow:none;border:0;border-radius:0;border-bottom:2px solid transparent;color:var(--ds-muted);font-size:12px;font-weight:550;min-height:48px;padding:5px 0;gap:4px}
+ .v2.v21 .field-segments button.active,.v2.v21 .worker-tabs button.selected{color:var(--ds-primary);background:transparent;box-shadow:none;border-bottom-color:var(--ds-primary);font-weight:700}
+ .v2.v21 .field-segments button svg{width:17px;height:17px}
+ .v2.v21 .ot-roster-heading{margin:0 0 4px}
+ .v2.v21 .ot-roster-heading h2,.v2.v21 .field-heading h3{font-family:inherit;line-height:1.25;font-size:18px;font-weight:700;color:var(--ds-primary);letter-spacing:-.4px;margin:0}
+ .ot-roster-actions{display:flex;align-items:center;gap:0}
+ .v2.v21 .ot-roster-actions .field-quiet-button{border:0;background:transparent;padding:0 4px;color:var(--ds-primary);font-size:12px}
+ .v2.v21 .ot-roster-actions .ot-shell-icon{width:44px;height:44px}
+ .v2.v21 :is(.field-day,.phase2) .field-search{border:0;background:white;border-radius:12px;min-height:44px;padding:0 12px;gap:8px;margin:0}
+ .v2.v21 :is(.field-day,.phase2) .field-search input{min-width:0;font-size:16px}
+ .v2.v21 :is(.field-day,.phase2) .field-search>span{border:0;color:var(--ds-muted)}
+ .v2.v21 .field-filters{gap:4px;margin:4px 0 8px}
+ .v2.v21 .field-filters button{border:0;border-radius:10px;color:var(--ds-muted);background:transparent;min-height:44px;font-size:12px;font-weight:550;padding:4px}
+ .v2.v21 .field-filters button.active{color:var(--ds-primary);background:var(--ds-soft);font-weight:700}
+ .v2.v21 .field-roster,.v2.v21 .work-list,.v2.v21 .field-assign-list{background:white;border:0;border-radius:16px;overflow:hidden;gap:0;padding:0 12px}
+ .v2.v21 .field-person{padding:0;min-height:54px;gap:8px;border:0;border-bottom:1px solid var(--ds-line)}
+ .v2.v21 .field-person:last-child,.v2.v21 .work-row:last-child,.v2.v21 .field-assign:last-child{border-bottom:0}
+ .v2.v21 .field-person-name{min-height:54px;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 0;text-align:left;flex:1;min-width:0}
+ .ot-person-copy{display:grid;gap:3px;min-width:0}
+ .v2.v21 .field-person-name strong{font-size:15px;line-height:1.2;font-weight:650;overflow-wrap:anywhere}
+ .v2.v21 .field-person-name small{font-size:12px;color:var(--ds-muted);margin:0;line-height:1.2}
+ .ot-person-chevron{color:#89958C;flex-shrink:0}
+ .v2.v21 .field-present,.v2.v21 .field-present.active{border:0;border-radius:50%;background:transparent;width:44px;height:44px;min-width:44px;color:var(--ds-muted);padding:0}
+ .v2.v21 .field-present svg{width:27px;height:27px;padding:4px;border:1.5px solid #A7B3A7;border-radius:50%}
+ .v2.v21 .field-present.active svg{background:var(--ds-success);color:white;border-color:var(--ds-success)}
+ .v2.v21 .field-person input[type=checkbox]{width:23px;height:23px;accent-color:var(--ds-primary);margin:10px}
+ .v2.v21 .field-bulk-bar{background:var(--ds-primary);border:0;border-radius:12px;color:white;padding:12px}
+ .v2.v21 .field-bulk-bar button,.v2.v21 .field-bulk-bar select{min-height:44px}
+ .v2.v21 .field-empty,.v2.v21 .muted-panel{border:0;border-radius:14px;background:white;color:var(--ds-muted);padding:20px;font-size:14px;line-height:1.5}
+ .ot-day-actions{display:grid;gap:4px}
+ .ot-day-actions button{min-height:48px;border:0;border-bottom:1px solid var(--ds-line);background:white;text-align:left;color:var(--ds-primary);font-size:15px;padding:8px}
+ .v2.v21 .field-group-cards{gap:8px}
+ .v2.v21 .field-group-card,.v2.v21 .harvest-card{border:0;border-radius:16px;padding:16px;background:white}
+ .v2.v21 .field-group-card .field-group-icon{background:var(--ds-soft);color:var(--ds-primary)}
+ .v2.v21 .field-group-card .ot-disclosure,.v2.v21 .ot-group-manage,.v2.v21 .harvest-card .ot-disclosure{border:0;border-top:1px solid var(--ds-line);border-radius:0;padding:0;margin:8px 0 0;background:transparent}
+ .ot-group-manage summary{display:flex;align-items:center;justify-content:space-between;color:var(--ds-primary);min-height:44px;font-size:13px;cursor:pointer}
+ .ot-group-manage summary::-webkit-details-marker{display:none}
+ .v2.v21 .ot-assignment-jump{border:0;background:var(--ds-soft);color:var(--ds-primary);border-radius:12px;padding:8px 12px}
+ .v2.v21 .field-assign{border:0;border-bottom:1px solid var(--ds-line);padding:4px 0;min-height:52px}
+ .v2.v21 .field-assignment-action{border:0;background:var(--ds-soft);color:var(--ds-primary);border-radius:10px}
+ .v2.v21 .field-mode-summary{gap:8px;margin:8px 0 16px}
+ .v2.v21 .field-mode-summary>div{background:white;border:0;border-radius:14px;padding:12px}
+ .v2.v21 .field-subheading{font-family:inherit;font-size:16px;font-weight:700;color:var(--ds-primary);margin:24px 0 8px}
+ .v2.v21 .harvest-module{margin:0;padding:0;border:0}
+ .v2.v21 .harvest-cards{margin:0;gap:12px}
+ .v2.v21 .harvest-card .saved-chip,.v2.v21 .harvest-card .draft-chip{border:0;background:var(--ds-soft);color:var(--ds-primary);padding:6px 8px;border-radius:8px}
+ .v2.v21 .harvest-card .locked-note{background:transparent;color:var(--ds-muted);border:0;padding:8px 0}
+ .v2.v21 .field-individual-list{background:white;border:0;border-radius:16px;padding:0 12px}
+ .v2.v21 .field-individual-list button{border:0;border-bottom:1px solid var(--ds-line);border-radius:0;background:white;min-height:52px;padding:8px 0}
+ .v2.v21 .field-individual-list button:last-child{border-bottom:0}
+ .v2.v21 .phase2{margin:0}
+ .v2.v21 .worker-tabs{margin:0 0 12px}
+ .v2.v21 .worker-tabs button{font-size:14px;min-height:44px}
+ .ot-register-summary{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 12px;color:var(--ds-muted);font-size:13px}
+ .v2.v21 .phase2 .small-action,.v2.v21 .field-day .small-action,.v2.v21 .phase2 .field-primary,.v2.v21 .field-day .field-primary{background:var(--ds-primary);color:white;border:0;border-radius:12px;min-height:44px;font-weight:650}
+ .v2.v21 .phase2 .simple-toggle{margin:4px 0;font-size:13px}
+ .v2.v21 .phase2 .simple-toggle input{width:18px;height:18px;accent-color:var(--ds-primary)}
+ .v2.v21 .phase2 .work-row{padding:0;min-height:60px;border:0;border-radius:0;border-bottom:1px solid var(--ds-line);background:white}
+ .ot-worker-row-button{display:flex;align-items:center;gap:8px;width:100%;border:0;background:none;padding:10px 0;min-height:60px;color:var(--ds-text);text-align:left}
+ .v2.v21 .work-row .circle-initial{width:32px;height:32px;border-radius:50%;font-family:inherit;color:var(--ds-primary);background:var(--ds-soft);font-size:14px}
+ .ot-worker-name{flex:1;min-width:0;display:grid;gap:4px;overflow-wrap:anywhere}
+ .ot-worker-name strong{font-size:15px;font-weight:650;line-height:1.2}
+ .ot-worker-name small,.ot-worker-due small{font-size:11px;color:var(--ds-muted)}
+ .ot-worker-due{text-align:right;display:grid;gap:4px;min-width:0;max-width:40%;overflow-wrap:anywhere}
+ .ot-worker-due strong{color:var(--ds-primary);font-size:13px;font-weight:650;font-variant-numeric:tabular-nums}
+ .ot-worker-row-button>svg{flex-shrink:0;color:#89958C}
+ .v2.v21 .ot-earnings-disclosure,.v2.v21 .payroll>.ot-disclosure{background:transparent;border:0;border-top:1px solid var(--ds-line);border-radius:0;padding:0;margin:12px 0 0}
+ .ot-worker-profile{display:flex;align-items:center;gap:12px;background:var(--ds-paper);border-radius:16px;padding:16px;margin-bottom:16px}
+ .ot-profile-avatar{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;background:var(--ds-soft);color:var(--ds-primary);font-size:22px;font-weight:650;flex-shrink:0}
+ .ot-worker-profile>div{display:grid;gap:4px;min-width:0}
+ .ot-worker-profile strong{font-size:22px;color:var(--ds-primary);overflow-wrap:anywhere}
+ .ot-worker-profile span,.ot-worker-profile small{color:var(--ds-muted);font-size:12px}
+ .ot-worker-profile .ot-profile-avatar{font-size:22px;color:var(--ds-primary)}
+ .v2.v21 .ot-profile-archive{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin-top:8px;border:0;background:var(--ds-soft)}
+ .ot-payroll-hero{background:var(--ds-primary);color:white;border-radius:20px;padding:20px;display:grid;gap:16px;margin-bottom:16px}
+ .ot-payroll-hero-main{display:grid;grid-template-columns:1fr auto;gap:8px}
+ .ot-payroll-hero-main>span,.ot-payroll-hero-breakdown span{color:#CFDED3;font-size:13px}
+ .ot-payroll-hero-main>svg{color:#CFDED3}
+ .ot-payroll-hero-main strong{grid-column:1/-1;font-size:30px;font-weight:650;line-height:1.12;letter-spacing:-1px;overflow-wrap:anywhere}
+ .ot-payroll-hero-breakdown{border-top:1px solid #ffffff26;padding-top:12px;display:grid;grid-template-columns:1fr 1fr;gap:12px}
+ .ot-payroll-hero-breakdown>div{display:grid;gap:4px;min-width:0}
+ .ot-payroll-hero-breakdown strong{font-size:16px;font-weight:650;overflow-wrap:anywhere}
+ .v2.v21 .payroll .ot-pay-date{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px 0}
+ .ot-pay-date>span:first-child{flex:1;min-width:0}
+ .v2.v21 .payroll>.field-primary{display:flex;justify-content:center;align-items:center;gap:8px;margin:12px 0 24px}
+ .v2.v21 .payroll-worker-choices,.v2.v21 .payroll-editor,.v2.v21 .payroll-history{background:transparent;border:0;padding:0;margin:16px 0}
+ .v2.v21 .payroll-worker-choices h3,.v2.v21 .payroll-history h3{font-size:18px;color:var(--ds-primary);margin:0 0 12px}
+ .v2.v21 .ot-due-filter{min-height:44px;margin:0}
+ .v2.v21 .payroll-worker-grid{max-height:none;overflow:visible;background:white;border-radius:16px;padding:0 12px;gap:0}
+ .v2.v21 .payroll-worker-grid button{display:flex;align-items:center;min-height:52px;background:white;border:0;border-bottom:1px solid var(--ds-line);border-radius:0;padding:10px 0;color:var(--ds-text);gap:8px}
+ .v2.v21 .payroll-worker-grid button:last-child{border-bottom:0}
+ .v2.v21 .payroll-worker-grid button span{flex:1;font-size:14px;font-weight:550}
+ .v2.v21 .payroll-worker-grid button strong{white-space:normal;text-align:right;color:var(--ds-primary)}
+ .v2.v21 .payroll-worker-grid button svg{color:#89958C;flex-shrink:0}
+ .ot-pay-back{display:flex;align-items:center;gap:6px;background:transparent;border:0;color:var(--ds-primary);min-height:44px;padding:0;font-size:14px;font-weight:600}
+ .v2.v21 .payroll-editor .ot-selected-worker{font-size:24px;font-weight:700;line-height:1.2;color:var(--ds-primary);margin:8px 0 12px}
+ .v2.v21 .payroll-balance{border:0;border-radius:16px;background:var(--ds-primary);color:white;padding:16px;gap:8px;margin:0 0 16px}
+ .v2.v21 .payroll-balance small{color:#CFDED3;font-size:11px}
+ .v2.v21 .payroll-balance strong{color:white;font-size:14px;font-weight:650}
+ .v2.v21 .payroll-balance .payroll-negative{color:#FFD3C9!important}
+ .v2.v21 .payroll-form{background:white;border-radius:16px;padding:16px;gap:8px}
+ .v2.v21 .payroll-form label{font-size:13px;color:var(--ds-muted)}
+ .v2.v21 .payroll-list{background:white;border:0;border-radius:16px;padding:0 12px}
+ .v2.v21 .payroll-row{border:0;border-bottom:1px solid var(--ds-line);border-radius:0;padding:12px 0;gap:8px}
+ .v2.v21 .payroll-row:last-child{border-bottom:0}
+ .v2.v21 .ot-batch-sheet .field-sheet-form{gap:8px}
+ .v2.v21 .ot-batch-sheet .v2-batch-list{max-height: min(32dvh, 250px);border:0;background:var(--ds-paper);border-radius:12px}
+ .v2.v21 .ot-batch-sheet .v2-batch-list label{padding:8px;min-height:48px}
+ .ot-batch-footer{display:grid;gap:8px;background:white;position:sticky;bottom:0}
+ .v2.v21 .ot-batch-footer .field-sheet-preview{background:var(--ds-soft);border:0;margin:0;padding:12px}
+ .v2.v21 .ot-batch-footer .field-primary{margin:0}
+ @media(max-width:350px){
+  .v2.v21:is([data-screen=recolte],[data-screen=ouvriers]) .content{padding-inline:16px}
+  .v2.v21 .ot-day-hero{padding:12px}
+  .v2.v21 .ot-day-hero .field-hero-stats>div:last-child strong{font-size:13px}
+  .v2.v21 .ot-day-date .ot-date-text{font-size:13px}
+  .v2.v21 .field-segments button{font-size:11px}
+  .v2.v21 .work-row .circle-initial{display:none}
+ }
+}
+
+@media screen{
+ .ot-section-meta{font-size:12px;color:var(--ds-muted);font-weight:500;letter-spacing:0}
+ .v2.v21 .ot-individual-search{margin-bottom:8px}
+ .v2.v21 .field-individual-list button>div{min-width:0;overflow-wrap:anywhere}
+ .v2.v21 .field-individual-list button>span{white-space:normal;flex-shrink:0;max-width:44%;text-align:right}
+ .v2.v21 .field-individual-list button strong{font-size:14px}.v2.v21 .field-individual-list button small{font-size:12px;color:var(--ds-muted)}
+ .ot-harvest-record{display:grid;grid-template-columns:1fr 1fr;gap:12px;background:var(--ds-paper);padding:12px;border-radius:12px;margin:12px 0}
+ .ot-harvest-record>div{display:grid;gap:4px;min-width:0}.ot-harvest-record span{font-size:12px;color:var(--ds-muted)}.ot-harvest-record strong{font-size:20px;color:var(--ds-primary);overflow-wrap:anywhere;letter-spacing:-.5px}
+ .ot-harvest-edit summary{min-height:44px;padding:12px 0;font-size:14px;font-weight:600;color:var(--ds-primary);cursor:pointer}
+ .v2.v21 .ot-harvest-edit .harvest-form{margin:4px 0 12px}
+ .v2.v21 .harvest-result{padding-top:8px;margin-top:8px;border-top:1px solid var(--ds-line)}
+ .v2.v21 .harvest-total{background:transparent;padding:8px 0}
+ .v2.v21 .harvest-total strong{white-space:normal;overflow-wrap:anywhere;text-align:right}
+ .v2.v21 .harvest-form label,.v2.v21 .field-sheet-form label{min-width:0;font-size:13px;color:var(--ds-muted)}
+ .v2.v21 .harvest-form input,.v2.v21 .field-sheet-form input:not([type=checkbox]),.v2.v21 .field-sheet-form select,.v2.v21 .payroll-form input,.v2.v21 .payroll-form select,.v2.v21 .payroll-form textarea{width:100%;min-width:0;max-width:100%;background:var(--ds-paper);border:1px solid var(--ds-line);border-radius:12px;color:var(--ds-text)}
+ .v2.v21 .field-sheet-form .field-primary,.v2.v21 .field-sheet-form .small-action{background:var(--ds-primary);font-size:14px;color:white}
+ .v2.v21 .field-sheet-preview{background:var(--ds-soft);border:0;border-radius:12px;padding:12px}
+ .v2.v21 .field-status-sheet .field-status-note{color:var(--ds-muted);font-size:13px}
+ .v2.v21 .ot-modal .editor input,.v2.v21 .ot-modal .editor textarea{background:var(--ds-paper);border:1px solid var(--ds-line);border-radius:12px;min-width:0;max-width:100%}
+ .v2.v21 .payroll-row-main strong{font-size:14px}.v2.v21 .payroll-row-main small{font-size:12px;color:var(--ds-muted)}
+ .v2.v21 .payroll-row-right button{color:var(--ds-primary);background:var(--ds-soft);border-radius:9px;padding:4px 8px}
+}
+
+@media screen{
+ .v2.v21 .field-primary.v2-danger,.v2.v21 .field-sheet-form .field-primary.v2-danger{background:var(--ds-danger);color:white}
+ .ot-status-transition{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:8px}
+ .ot-status-transition>div{background:var(--ds-paper);border-radius:12px;padding:12px;display:grid;gap:6px;min-width:0}
+ .ot-status-transition>div:last-child{background:var(--ds-soft)}
+ .ot-status-transition small,.ot-status-transition span{font-size:12px;color:var(--ds-muted)}
+ .ot-status-transition strong{font-size:14px;color:var(--ds-primary);overflow-wrap:anywhere;line-height:1.3}
+ .ot-status-transition>svg{color:var(--ds-primary)}
+ .ot-status-amounts{display:grid;gap:8px;border-radius:12px;background:var(--ds-paper);padding:12px}
+ .ot-status-amounts>div{display:flex;justify-content:space-between;gap:12px;font-size:13px;align-items:baseline}
+ .ot-status-amounts strong{text-align:right;color:var(--ds-primary);overflow-wrap:anywhere}
+ .v2.v21 .ot-status-impact{font-size:13px;color:var(--ds-muted);line-height:1.45;margin:0}
+ .v2.v21 .field-status-sheet .field-sheet-form h3{margin:0;font-size:18px}
+ .v2.v21 .ot-batch-sheet .field-search{width:100%;max-width:100%;margin:0}
+ .v2.v21 .ot-batch-sheet .field-search input{width:100%;max-width:100%;min-width:0}
+ .v2.v21 .payroll-editor .ot-selected-worker{font-size:22px}
+}
+
+@media screen{
+ .ot-date-short{display:none}
+ @media(max-width:350px){
+  .v2.v21 .ot-day-date .ot-date-text{display:none}
+  .v2.v21 .ot-day-date .ot-date-short{display:block;white-space:nowrap;font-size:13px;font-weight:650;color:var(--ds-primary);text-transform:capitalize;pointer-events:none}
+  .v2.v21 .field-filters button{font-size:11px;white-space:nowrap;padding-inline:2px}
+ }
+}

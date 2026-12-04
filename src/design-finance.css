@@ -1,0 +1,99 @@
+/* GO 3 — finance workspace, transaction detail and physical stock. */
+@media screen{
+ .v2.v21[data-screen=caisse] .content{padding:12px 20px calc(88px + env(safe-area-inset-bottom,0px));max-width:600px}
+ .v2.v21[data-screen=caisse] .content>h1{font-size:30px;line-height:1.12;letter-spacing:-1px;color:var(--ds-primary);margin:0 0 16px}
+ .ot-cash-hero{background:var(--ds-primary);color:white;border-radius:20px;padding:20px;display:grid;gap:12px}
+ .ot-cash-label{display:flex;justify-content:space-between;align-items:center;color:#CFDED3;font-size:14px}
+ .ot-cash-value{font-size:32px;line-height:1.15;letter-spacing:-1px;font-weight:650;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+ .ot-cash-split{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;border-top:1px solid #ffffff26;padding-top:12px}
+ .ot-cash-split>div{display:grid;gap:4px;min-width:0}.ot-cash-split span{font-size:12px;color:#CFDED3}.ot-cash-split strong{font-size:16px;font-weight:650;overflow-wrap:anywhere}
+ .ot-cash-actions{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:16px 0}
+ .ot-cash-actions button{display:grid;justify-items:center;gap:6px;background:transparent;border:0;color:var(--ds-primary);font-size:13px;font-weight:600;min-height:64px;padding:0}
+ .ot-cash-actions button>span{display:grid;place-items:center;width:48px;height:48px;background:var(--ds-soft);border-radius:50%}
+ .ot-cash-icon{display:grid;place-items:center;background:var(--ds-soft);color:var(--ds-primary);width:36px;height:36px;border-radius:50%;flex-shrink:0}
+ .ot-cash-in{background:#E2EFE5;color:var(--ds-success)}.ot-money-in{color:var(--ds-success)!important}
+ .ot-cash-buyers{display:flex;align-items:center;gap:8px;width:100%;background:white;border:0;border-radius:16px;padding:12px;min-height:64px;text-align:left;color:var(--ds-primary)}
+ .ot-cash-buyers>span:nth-child(2){flex:1;min-width:0;display:grid;gap:4px}.ot-cash-buyers strong{font-size:14px}.ot-cash-buyers small{font-size:11px;color:var(--ds-muted)}.ot-cash-buyers b{font-size:14px;max-width:40%;overflow-wrap:anywhere;text-align:right}.ot-cash-buyers>svg{flex-shrink:0;color:#89958C}
+ .v2.v21 .p5 .ot-finance-summary{margin:4px 0 12px;border:0;border-bottom:1px solid var(--ds-line);background:transparent;border-radius:0;padding:0}
+ .ot-finance-facts{margin:0;padding:0;min-width:0}
+ .ot-finance-facts>div{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:10px 0;border-bottom:1px solid var(--ds-line);font-size:13px}
+ .ot-finance-facts dt{color:var(--ds-muted);min-width:0}.ot-finance-facts dd{margin:0;text-align:right;font-weight:600;max-width:60%;overflow-wrap:anywhere}
+ .v2.v21 .p5-journal{background:transparent;border:0;padding:0;margin:0}
+ .v2.v21 .p5-section-heading{margin:0 0 12px;flex-wrap:nowrap}
+ .v2.v21 .p5-section-heading h3,.v2.v21 .stock-heading h3{font-family:inherit;font-size:18px;font-weight:700;letter-spacing:-.4px;color:var(--ds-primary);margin:0}
+ .v2.v21 .p5 .field-search{background:white;border:0;border-radius:12px;min-height:44px;margin:0;padding:0 12px}
+ .v2.v21 .p5-filter{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0 8px;overflow:visible}
+ .v2.v21 .p5-filter button{border:0;background:transparent;color:var(--ds-muted);border-radius:9px;min-height:44px;font-size:12px;padding:4px 7px}
+ .v2.v21 .p5-filter button.active{background:var(--ds-soft);color:var(--ds-primary);font-weight:700}
+ .ot-journal-date{font-size:12px!important;font-weight:600!important;color:var(--ds-muted);text-transform:capitalize;margin:12px 0 6px}
+ .v2.v21 .p5-entry.ot-transaction-row{display:flex;align-items:center;gap:8px;width:100%;border:0;border-bottom:1px solid var(--ds-line);padding:12px;min-height:64px;background:white;text-align:left;color:var(--ds-text);border-radius:0}
+ .ot-journal-item:has(.ot-journal-date) .ot-transaction-row{border-radius:14px 14px 0 0}
+ .ot-journal-item:last-child .ot-transaction-row,.ot-journal-item:has(+.ot-journal-item .ot-journal-date) .ot-transaction-row{border-radius:0 0 14px 14px;border:0}
+ .ot-journal-item:has(.ot-journal-date):is(:last-child,:has(+.ot-journal-item .ot-journal-date)) .ot-transaction-row{border-radius:14px}
+ .v2.v21 .ot-transaction-row .p5-entry-body strong{font-size:14px;font-weight:650;overflow-wrap:anywhere}.v2.v21 .ot-transaction-row .p5-entry-body small{font-size:12px;color:var(--ds-muted);margin:3px 0 0;line-height:1.25}
+ .v2.v21 .ot-transaction-row .p5-entry-right{gap:4px;min-width:0;max-width:43%;text-align:right}.v2.v21 .ot-transaction-row .p5-entry-right strong{font-size:14px;white-space:normal;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}.ot-transaction-row .p5-entry-right small{font-size:10px;color:var(--ds-muted)}
+ .ot-transaction-row>svg{color:#89958C;flex-shrink:0}
+ .ot-cash-back{display:flex;align-items:center;gap:6px;min-height:44px;padding:0;border:0;background:transparent;color:var(--ds-primary);font-size:14px;font-weight:600}
+ .v2.v21 .p5-buyers,.v2.v21 .p5-form,.v2.v21 .p5-balances{background:white;border:0;border-radius:16px;padding:16px;margin:12px 0}
+ .v2.v21 .p5-form{gap:12px}
+ .ot-cash-fields{border:0;padding:0;margin:0;min-width:0;display:grid;gap:12px}
+ .v2.v21 .p5-field{font-size:13px;color:var(--ds-muted);font-weight:600}
+ .v2.v21 .p5-field :is(input,select,textarea){border:1px solid var(--ds-line);background:var(--ds-paper);color:var(--ds-text);border-radius:12px}
+ .v2.v21 .p5 .field-primary,.v2.v21 .stock-panel>.field-primary{background:var(--ds-primary);min-height:48px;border-radius:12px;font-size:14px;font-weight:650}
+ .v2.v21 .p5-subaction{border:0;background:var(--ds-soft);min-height:44px;padding:8px;font-size:12px;color:var(--ds-primary)}
+ .v2.v21 .p5 .ot-buyer-balance{border:0;background:var(--ds-paper);padding:0 12px;border-radius:12px}
+ .v2.v21 .p5-calculation{border:0;background:var(--ds-primary);color:white;padding:16px}.v2.v21 .p5-calculation span,.v2.v21 .p5-calculation small{color:#CFDED3}.v2.v21 .p5-calculation strong{color:white;font-size:24px}
+ .v2.v21 .stock-delivery{background:var(--ds-soft);border:0;border-radius:12px}.v2.v21 .stock-delivery .field-quiet-button{background:transparent;border:0;padding:0;min-height:44px}
+ .ot-cash-optional summary,.finance-breakdown summary{min-height:44px;padding:12px 0;color:var(--ds-primary);font-size:13px;font-weight:600;cursor:pointer}
+ .ot-cash-optional .p5-field{margin:8px 0}
+ .ot-buyer-list{margin-top:12px}.ot-buyer-list .p5-balance-row{gap:8px;min-height:56px}.ot-buyer-list .p5-balance-row span{font-size:14px}.ot-buyer-list .p5-balance-row strong{white-space:normal;max-width:45%;overflow-wrap:anywhere}
+ .ot-transaction-amount{display:grid;gap:8px;background:var(--ds-paper);border-radius:16px;padding:16px;margin-bottom:12px}.ot-transaction-amount span,.ot-transaction-amount small{font-size:13px;color:var(--ds-muted)}.ot-transaction-amount strong{font-size:28px;color:var(--ds-primary);overflow-wrap:anywhere;letter-spacing:-.5px}
+ .v2.v21 .ot-transaction-sheet .field-primary{margin-top:16px;background:var(--ds-primary)}
+ .v2.v21 .stock-panel{gap:12px}
+ .v2.v21 .stock-panel .stock-dashboard{border:0;border-radius:20px;padding:20px;background:var(--ds-primary);color:white;margin:0}
+ .v2.v21 .stock-dashboard .stock-heading{color:#CFDED3;font-size:14px;margin:0}
+ .v2.v21 .stock-dashboard .field-icon{background:transparent;color:#CFDED3;border:0}
+ .v2.v21 .stock-dashboard .stock-big{font-size:44px;line-height:1.1;letter-spacing:-1px;font-weight:650;margin:4px 0 16px}
+ .v2.v21 .stock-dashboard .stock-big small{color:#CFDED3;font-size:14px}
+ .v2.v21 .stock-dashboard .stock-metrics{gap:8px;padding-top:12px}
+ .v2.v21 .stock-dashboard .stock-metrics span{font-size:11px;color:#CFDED3}
+ .v2.v21 .stock-dashboard .stock-metrics strong{font-size:20px;color:white}
+ .v2.v21 .ot-stock-history .stock-heading{margin:12px 0}
+ .v2.v21 .ot-stock-history .ot-pay-date{margin:0 0 12px}
+ .v2.v21 .ot-stock-history select{width:100%;min-width:0;background:white;border:0;border-radius:12px;color:var(--ds-primary);min-height:44px;padding:8px 12px}
+ .ot-stock-list{background:white;border-radius:16px;padding:0 12px}
+ .v2.v21 .stock-movement{display:flex;align-items:center;gap:8px;width:100%;background:none;border:0;border-bottom:1px solid var(--ds-line);padding:10px 0;min-height:56px;text-align:left;color:var(--ds-text)}
+ .v2.v21 .stock-movement:last-child{border-bottom:0}
+ .ot-stock-copy{flex:1;min-width:0;overflow-wrap:anywhere}.ot-stock-copy strong{font-size:14px;font-weight:600}.v2.v21 .stock-movement small{font-size:11px;color:var(--ds-muted);margin:3px 0 0}
+ .v2.v21 .stock-movement>strong{text-align:right;font-size:16px;max-width:35%;overflow-wrap:anywhere}
+ .v2.v21 .stock-movement>strong small{display:inline;font-size:11px}
+ .v2.v21 .stock-form input,.v2.v21 .stock-form select{background:var(--ds-paper);border:1px solid var(--ds-line);border-radius:12px;min-width:0;max-width:100%}
+ @media(max-width:350px){
+ .v2.v21[data-screen=caisse] .content{padding-inline:16px}
+ .ot-cash-hero,.v2.v21 .stock-panel .stock-dashboard{padding:16px}
+ .ot-cash-value{font-size:28px}.ot-cash-split strong{font-size:14px}
+ .v2.v21 .p5-filter button{font-size:11px;padding:4px 5px}
+ .v2.v21 .ot-transaction-row .p5-entry-right strong{font-size:12px}
+ .v2.v21 .ot-transaction-row .p5-entry-body strong{font-size:13px}
+ }
+}
+
+@media screen{
+ .ot-stock-check-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+ .v2.v21 .ot-stock-check-head .ot-shell-icon{width:44px;height:44px}
+ .v2.v21 .stock-delivery{padding:8px 12px 12px}
+ .v2.v21 .p5-buyers .ot-buyer-actions{gap:4px}
+ .v2.v21 .p5 .p5-two.ot-delivery-quantity{grid-template-columns:minmax(0,1fr)}
+ .v2.v21 .field-day[data-tab=stock] .field-segments{margin-top:4px}
+ .v2.v21 .ot-stock-history .field-empty{margin-top:8px}
+ .v2.v21 .p5-balances .p5-balance-row strong{white-space:normal;max-width:40%;overflow-wrap:anywhere;text-align:right}
+}
+
+@media screen{
+ .v2.v21 .ot-cash-buyers{min-height:56px;padding:8px 12px}
+ .v2.v21 .p5 .ot-finance-summary{margin:0 0 8px}
+ .v2.v21 .p5 .ot-finance-summary summary{min-height:44px}
+ .v2.v21 .ot-cash-actions{margin:12px 0}
+ .v2.v21 .p5-section-heading .ot-shell-icon{margin-block:-4px}
+ .v2.v21 .ot-stock-history .ot-pay-date{font-size:13px;color:var(--ds-muted)}
+}

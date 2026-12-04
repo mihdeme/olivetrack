@@ -4,5 +4,8 @@ import { App } from './App'
 import './styles.css'
 import './v2.css'
 import './design-v21.css'
+import './design-field.css'
+import './design-finance.css'
+import './design-reports.css'
 
 ReactDOM.createRoot(document.getElementById('root')!).render(<React.StrictMode><App /></React.StrictMode>)

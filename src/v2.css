@@ -1,10 +1,12 @@
+/* Workspace compatibility foundation: active shared layout, controls and accessibility.
+   Feature presentation is owned by the ordered design-* stylesheets. */
 @media screen{
 .v2{--field-ink:#183b2b;--field-moss:#42644b;--field-dark:#183b2b;background:#f5f7f5;color:#18271e;font-family:system-ui,-apple-system,BlinkMacSystemFont,sans-serif}
-.v2 .content{padding-top:16px;padding-bottom:150px}.v2 h1,.v2 h2,.v2 h3,.v2 h4{font-family:inherit;letter-spacing:-.025em;font-weight:700}.v2 .content>h1{font-size:25px;margin:0 0 14px}.v2 .topbar{background:#fff;border-bottom:1px solid #dce5dd}.v2 .field-kicker{font-size:12px;letter-spacing:.04em}.v2 .field-person-name strong,.v2 .field-assign>span:first-child,.v2 .work-person strong{font-size:16px}.v2 .field-person-name small,.v2 .field-help,.v2 .field-group-card small,.v2 .home-fin-grid span,.v2 .home-flow span,.v2 .home-flow small,.v2 .home-stock-grid span,.v2 .field-hero-stats span{font-size:13px;color:inherit}.v2 .field-person-name small{color:#526459}.v2 .field-icon,.v2 .field-present,.v2 .field-edit-icon,.v2 .icon-action{min-width:44px;min-height:44px}.v2 .field-quiet-button,.v2 .field-filters button,.v2 .field-segments button,.v2 .p5-tabs button{font-size:13px;min-height:44px}.v2 input:not([type=checkbox]),.v2 select,.v2 textarea{font-size:16px}.v2 .field-person{min-height:64px;padding:8px 10px;gap:8px}.v2 .field-segments{grid-template-columns:repeat(2,minmax(0,1fr))}.v2 .field-home-cta{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}.v2 .field-home-cta button{min-height:64px;margin:0;font-size:14px;text-align:left}.v2 .field-home-cta button span{gap:8px}.v2 .field-home-cta button>svg{flex-shrink:0}.v2 .v2-dialog{width:min(100%,480px);max-width:100%;max-height:85dvh;margin:auto auto 0;border:0;border-radius:22px 22px 0 0;padding:20px 18px calc(20px + env(safe-area-inset-bottom,0px));background:#fff;color:#18271e;box-sizing:border-box}.v2-dialog::backdrop{background:#14271f80}.v2-dialog header{display:flex;align-items:center;justify-content:space-between;gap:12px}.v2-dialog header button{min-height:44px;min-width:44px;background:white;border:0}.v2 .v2-action{display:flex;align-items:center;gap:14px;min-height:56px;width:100%;border:0;border-bottom:1px solid #e1e8e1;background:white;text-align:left;font-size:16px;color:#183b2b}.v2-action span{margin-left:auto}.v2-group-actions{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}.v2-group-actions button{display:flex;align-items:center;gap:6px;min-height:44px;border:1px solid #d7e1d8;background:white;border-radius:9px;padding:8px;color:#183b2b}.v2-group-actions button:disabled{opacity:.45}.v2 .report-page h2{font:500 20pt/1.18 Georgia,serif;letter-spacing:-.4pt}.v2 .bottom-nav button{min-height:48px}
+.v2 .content{padding-top:16px;padding-bottom:150px}.v2 h1,.v2 h2,.v2 h3,.v2 h4{font-family:inherit;letter-spacing:-.025em;font-weight:700}.v2 .content>h1{font-size:25px;margin:0 0 14px}.v2 .topbar{background:#fff;border-bottom:1px solid #dce5dd}.v2 .field-kicker{font-size:12px;letter-spacing:.04em}.v2 .field-person-name strong,.v2 .field-assign>span:first-child{font-size:16px}.v2 .field-person-name small,.v2 .field-help,.v2 .field-group-card small,.v2 .field-hero-stats span{font-size:13px;color:inherit}.v2 .field-person-name small{color:#526459}.v2 .field-icon,.v2 .field-present,.v2 .field-edit-icon,.v2 .icon-action{min-width:44px;min-height:44px}.v2 .field-quiet-button,.v2 .field-filters button,.v2 .field-segments button{font-size:13px;min-height:44px}.v2 input:not([type=checkbox]),.v2 select,.v2 textarea{font-size:16px}.v2 .field-person{min-height:64px;padding:8px 10px;gap:8px}.v2 .field-segments{grid-template-columns:repeat(2,minmax(0,1fr))}.v2 .v2-dialog{width:min(100%,480px);max-width:100%;max-height:85dvh;margin:auto auto 0;border:0;border-radius:22px 22px 0 0;padding:20px 18px calc(20px + env(safe-area-inset-bottom,0px));background:#fff;color:#18271e;box-sizing:border-box}.v2-dialog::backdrop{background:#14271f80}.v2-dialog header{display:flex;align-items:center;justify-content:space-between;gap:12px}.v2-dialog header button{min-height:44px;min-width:44px;background:white;border:0}.v2 .v2-action{display:flex;align-items:center;gap:14px;min-height:56px;width:100%;border:0;border-bottom:1px solid #e1e8e1;background:white;text-align:left;font-size:16px;color:#183b2b}.v2-action span{margin-left:auto}.v2-group-actions{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}.v2-group-actions button{display:flex;align-items:center;gap:6px;min-height:44px;border:1px solid #d7e1d8;background:white;border-radius:9px;padding:8px;color:#183b2b}.v2-group-actions button:disabled{opacity:.45}.v2 .report-page h2{font:500 20pt/1.18 Georgia,serif;letter-spacing:-.4pt}.v2 .bottom-nav button{min-height:48px}
 }
 @media print{.v2-dialog{display:none!important}}
 
-@media screen{.v2 .v2-name{background:none;border:0;font:inherit;font-weight:650;font-size:16px;text-align:left;color:inherit;padding:8px 0;overflow-wrap:anywhere}.v2 .v2-notice{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#e4efe5;color:#183b2b;padding:10px;border-radius:10px;margin-bottom:10px;font-size:14px}.v2-notice button{background:white;border:1px solid #c7dac9;border-radius:8px;padding:8px;min-height:44px;color:#183b2b}.v2 .payroll-worker-grid{max-height:250px;overflow:auto;overscroll-behavior:contain}.v2 .payroll-worker-grid button{min-height:48px}.v2 .v2-danger{background:#a13434;color:white}.v2-dialog p{font-size:15px;line-height:1.5}.v2 .p5-entry-right button,.v2 .payroll-reverse{min-height:44px}.v2 .payroll-worker-choices .field-search{margin-bottom:10px}}
+@media screen{.v2 .v2-notice{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#e4efe5;color:#183b2b;padding:10px;border-radius:10px;margin-bottom:10px;font-size:14px}.v2-notice button{background:white;border:1px solid #c7dac9;border-radius:8px;padding:8px;min-height:44px;color:#183b2b}.v2 .payroll-worker-grid{max-height:250px;overflow:auto;overscroll-behavior:contain}.v2 .payroll-worker-grid button{min-height:48px}.v2 .v2-danger{background:#a13434;color:white}.v2-dialog p{font-size:15px;line-height:1.5}.v2 .p5-entry-right button,.v2 .payroll-reverse{min-height:44px}.v2 .payroll-worker-choices .field-search{margin-bottom:10px}}
 
 @media print{.v2-periods{display:none!important}}
 
@@ -23,22 +25,11 @@
  .v2 .brand{min-width:0;gap:7px}.v2 .brand-mark{width:30px;height:30px;flex-shrink:0}
  .v2 .brand strong{font:750 18px/1.15 system-ui,sans-serif;letter-spacing:-.5px}
  .v2 .brand small{display:none}.ot-header-actions{display:flex;align-items:center;gap:4px;flex-shrink:0}
- .v2 .ot-add{background:var(--ot-accent);border:0;color:#fff;min-height:44px;border-radius:10px;padding:0 10px;font:650 14px system-ui;white-space:nowrap}
  .v2 .logout{min-width:44px;min-height:44px}
  .v2 .content{padding:12px 12px calc(86px + env(safe-area-inset-bottom,0px))}
- .v2 .content>h1,.v2 .home-intro h1{font-size:23px;line-height:1.15;margin:0 0 8px}
- .v2 .home-intro h1{margin:0}.v2 .ot-subtitle{font-size:14px;color:var(--ot-muted);margin:3px 0 0}
+ .v2 .content>h1{font-size:23px;line-height:1.15;margin:0 0 8px}
  .v2 .bottom-nav{background:#fff}.v2 .bottom-nav button{min-width:0;font-size:11px}
  .v2 button:focus-visible,.v2 summary:focus-visible{outline:2px solid var(--ot-accent);outline-offset:2px}
- .v2 .field-home-cta{gap:6px;margin:10px 0;grid-template-columns:repeat(2,minmax(0,1fr))}
- .v2 .ot-section-label{grid-column:1/-1;font-size:14px;margin:0;color:var(--ot-muted)}
- .v2 .field-home-cta button{min-height:52px;padding:8px;min-width:0;background:var(--ot-surface);border:1px solid var(--ot-border);border-radius:var(--ot-radius);color:var(--ot-ink);font-size:13px;line-height:1.2}
- .v2 .field-home-cta button span{gap:6px;min-width:0}.v2 .field-home-cta button>svg{width:15px}
- .v2 .field-home-cta .ot-report-link{grid-column:1/-1;min-height:44px}
- .v2 .home-stock{padding:12px 14px;margin:10px 0;border-radius:var(--ot-radius)}
- .v2 .home-stock>strong{font-size:30px;margin:5px 0 8px}
- .v2 .home-stock-grid{padding-top:8px}.v2 .home-stock-grid b{margin-top:2px}
- .v2 .home-stock button{margin-top:8px}.v2 .home-finance{padding:12px;margin:10px 0;border-radius:var(--ot-radius)}
  .v2 .field-hero{background:var(--ot-surface);border:1px solid var(--ot-border);color:var(--ot-ink);border-radius:var(--ot-radius);padding:8px 10px}
  .v2 .field-hero:after{display:none}.v2 .field-hero .field-kicker,.v2 .field-status{color:var(--ot-muted);font-size:11px;letter-spacing:0}
  .v2 .field-date-row{margin:3px 0 5px;gap:5px}
@@ -57,23 +48,18 @@
  .v2 .ot-roster-heading{margin:4px 0;gap:6px}.v2 .ot-roster-heading h2{font-size:18px;margin:0}
  .v2 .ot-roster-heading h2 small{font-size:12px;color:var(--ot-muted);font-weight:500}
  .v2 .ot-roster-heading button{font-size:12px;padding:5px 8px}
- .v2 .ot-day-tools{margin:0 0 6px;color:var(--ot-accent);font-size:13px}
- .v2 .ot-day-tools summary{min-height:44px;box-sizing:border-box;padding:12px 8px;cursor:pointer;border:1px solid var(--ot-border);background:white;border-radius:10px}
- .v2 .ot-day-tools .v2-group-actions{margin:6px 0}
  .v2 .field-search{min-height:44px;padding:0 9px;border-radius:10px}
  .v2 .field-filters{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin:6px 0;padding:0;overflow:visible}
  .v2 .field-filters button{padding:4px 2px;min-width:0;font-size:11px;white-space:normal;border-radius:9px}
  .v2 .field-roster{border-radius:var(--ot-radius);border-color:var(--ot-border)}
  .v2 .field-person{min-height:56px;gap:6px;padding:5px 8px}
- .v2 .field-avatar{width:28px;height:28px;font:650 13px system-ui;border-radius:50%;background:#e8efe9}
  .v2 .field-person-name{min-height:44px;padding:3px 0}.v2 .field-person-name strong{font-size:15px}.v2 .field-person-name small{font-size:12px;margin-top:2px}
  .v2 .field-present{width:auto;min-width:75px;min-height:44px;padding:4px 6px;display:flex;gap:3px;font-size:11px;font-weight:650;justify-content:center;color:var(--ot-accent);border-radius:9px}
  .v2 .field-present.active{background:#e0eee5;color:#20563d;border-color:#c6ddcf}
  .v2 .field-bulk-bar{position:sticky;top:calc(56px + env(safe-area-inset-top,0px));bottom:auto;margin:6px 0}
- .v2 .field-bulk-bar button,.v2 .field-bulk-bar select,.v2 .field-bulk-line button{min-height:44px}
- .v2 .field-bottom-note{margin:10px 0}.v2 .v2-dialog{border-radius:18px 18px 0 0}
- @media(max-width:350px){.v2 .brand strong{font-size:16px}.v2 .field-person-name strong{font-size:14px}.v2 .field-avatar{display:none}.v2 .ot-date-text{font-size:12px}.v2 .field-hero-stats strong,.v2 .field-hero-stats>div:last-child strong{font-size:14px}}
- @media(prefers-reduced-motion:reduce){.v2 .field-day,.v2 .field-home{animation:none}}
+ .v2 .field-bulk-bar button,.v2 .field-bulk-bar select,.v2 .field-bulk-line button{min-height:44px}.v2 .v2-dialog{border-radius:18px 18px 0 0}
+ @media(max-width:350px){.v2 .brand strong{font-size:16px}.v2 .field-person-name strong{font-size:14px}.v2 .ot-date-text{font-size:12px}.v2 .field-hero-stats strong,.v2 .field-hero-stats>div:last-child strong{font-size:14px}}
+ @media(prefers-reduced-motion:reduce){.v2 .field-day{animation:none}}
 }
 
 /* 9.8 bis lot 2: compact lists and disclosure, consistent payment controls. */
@@ -98,12 +84,9 @@
  .v2 .phase2 .mini-summary{margin:6px 0}
  .v2 .work-list{border-radius:var(--ot-radius)}
  .v2 .work-row{gap:6px;padding:5px 8px;min-height:56px}
- .v2 .work-person{min-width:0}.v2 .work-person .v2-name{min-height:44px;padding:4px 0;font-size:15px}
  .v2 .work-row .circle-initial{width:28px;height:28px;font-size:13px}
  .v2 .simple-toggle{min-height:44px;margin:4px 0}
  .v2 .payroll>.section-bar{margin:6px 0}.v2 .payroll>.section-bar h2{font-size:19px}
- .v2 .payroll-metrics{gap:5px;margin:6px 0}.v2 .payroll-metrics>div{padding:8px 5px;min-width:0}
- .v2 .payroll-metrics strong{font-size:15px;overflow-wrap:anywhere}
  .v2 .ot-pay-date{display:grid;gap:4px;font-size:13px;font-weight:650;color:var(--ot-muted);margin:8px 0}
  .v2 .payroll>.field-primary{margin:4px 0 8px;min-height:48px}
  .v2 .payroll-worker-choices,.v2 .payroll-editor,.v2 .payroll-history{border-radius:var(--ot-radius);padding:10px;margin:8px 0}
@@ -119,19 +102,14 @@
  .v2 .payroll-form textarea{min-height:54px}.v2 .payroll-history .payroll-row{gap:6px}
  .v2 .payroll-row-right button{font-size:12px;min-height:44px}
  .v2 .v2-batch-list label{min-height:44px;padding:7px 9px}
- @media(max-width:350px){.v2 .work-row .circle-initial{display:none}.v2 .payroll-metrics strong{font-size:13px}}
+ @media(max-width:350px){.v2 .work-row .circle-initial{display:none}}
 }
 
 /* 9.8 bis lot 3: operation-first cash, stock and print settings. */
 @media screen{
- .v2 .p5-tabs{margin:4px 0 8px;gap:5px}
- .v2 .p5-tabs button{min-height:44px;font-size:13px}
  .v2 .ot-finance-summary{margin:6px 0 10px}
- .v2 .p5-hero{border-radius:var(--ot-radius);padding:12px}
- .v2 .p5-hero-title{font-size:19px}.v2 .p5-metrics{gap:6px;margin:6px 0}
  .v2 .p5-buyers,.v2 .p5-form,.v2 .p5-journal{padding:10px;border-radius:var(--ot-radius);margin:8px 0}
  .v2 .p5-section-heading h3{font-size:18px;margin:0}
- .v2 .p5-buyer-card{padding:8px}.v2 .p5-buyer-card button{min-width:44px;min-height:44px}
  .v2 .p5-subaction,.v2 .p5-balance-row,.v2 .p5-filter button{min-height:44px}
  .v2 .p5-filter{display:flex;flex-wrap:wrap;gap:4px}
  .v2 .p5-filter button{font-size:12px;padding:6px 9px}
@@ -163,9 +141,7 @@
 
 @media screen{
  .v2 .ot-assignment-heading,.v2 .payroll-editor{scroll-margin-top:calc(70px + env(safe-area-inset-top,0px))}
- .v2 .ot-assignment-jump{display:flex;justify-content:space-between;align-items:center;width:100%;margin:6px 0 10px;color:var(--ot-accent);font-weight:650}
- .v2 .ot-pay-worker-heading,.v2 .ot-buyer-actions{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
- .v2 .ot-pay-worker-heading h3{margin:0}
+ .v2 .ot-assignment-jump{display:flex;justify-content:space-between;align-items:center;width:100%;margin:6px 0 10px;color:var(--ot-accent);font-weight:650}.v2 .ot-buyer-actions{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
  .v2 .ot-buyer-balance{margin:6px 0 0}
  .v2 .ot-buyer-balance>summary{font-size:13px}
  .v2 .ot-buyer-balance p{font-size:13px;color:var(--ot-muted)}

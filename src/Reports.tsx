@@ -201,12 +201,13 @@ export function Reports(){
    <div className="ot-report-dates"><label>Du<DateControl label="Du" required disabled={pending} value={start} onChange={updateStart}/></label><label>Au<DateControl label="Au" required disabled={pending} value={end} onChange={updateEnd}/></label></div>
    {!validPeriod&&<p className="data-error" role="alert">Choisis une date de début antérieure ou égale à la date de fin.</p>}
    <button type="button" className="field-primary" disabled={pending||!validPeriod} onClick={()=>void prepare()}><RefreshCcw size={18}/>{pending?'Préparation…':'Générer l’aperçu A4'}</button>
-   {error&&<p className="data-error" role="alert">{error}</p>}
+   {error&&!ready&&<p className="data-error" role="alert">{error}</p>}
   </section>
   {ready&&content&&<div className="reports-ready" ref={readyRef}>
    <div className="reports-ready-actions"><div><CheckCircle2 size={21}/><span><strong>Rapport prêt</strong><small>{content.rows.length} {content.rows.length===1?'ligne':'lignes'} · {pageCount} {pageCount===1?'page':'pages'} A4</small></span></div>
     <button type="button" className="reports-print-btn" onClick={print}><FileDown size={19}/> Imprimer / Enregistrer PDF</button>
    </div>
+   {error&&<p className="data-error" role="alert">{error}</p>}
    <details className="reports-ios-hint"><summary><ShieldCheck size={16}/> Comment enregistrer le PDF sur iPhone ?</summary><p>Ouvre l’aperçu d’impression, puis utilise Partager → Enregistrer dans Fichiers pour conserver le PDF.</p></details>
    <div className="reports-viewport" style={{height:Math.ceil(pageCount*295*96/25.4*previewScale)}}><div className="reports-zoom" style={{transform:`scale(${previewScale})`}}><Pages content={content} start={start} end={end} generated={generated}/></div></div>
   </div>}
