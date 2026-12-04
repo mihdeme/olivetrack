@@ -124,7 +124,7 @@ export function WorkerPayroll({ workers,initialWorkerId='' }: { workers:Worker[]
         <div className="payroll-balance">
           <div><small>Gagné</small><strong>{money(stats.earned)}</strong></div>
           <div><small>Déjà versé</small><strong>{money(stats.paid)}</strong></div>
-          <div><small>Reste à payer</small><strong className={stats.due<0?'payroll-negative':''}>{money(stats.due)}</strong></div>
+          <div><small>{stats.due<0?'Avance nette':'Reste à payer'}</small><strong className={stats.due<0?'payroll-negative':''}>{money(stats.due)}</strong></div>
         </div>
         {uncertain&&<div className="muted-panel"><p>Versement à confirmer. Le bouton renvoie exactement le paiement initial, sans créer un nouveau paiement. Vérifie l’historique avant tout abandon.</p><button type="button" disabled={busy} onClick={()=>setAbandon(true)}>Abandonner et actualiser</button></div>}
         <form onSubmit={submit} className="payroll-form">

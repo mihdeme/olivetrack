@@ -42,6 +42,8 @@ export function FieldDay({initialTab='pointage'}:{initialTab?:Tab}={}){
  const [selected,setSelected]=useState<string[]>([])
  const [selectMode,setSelectMode]=useState(false)
  const [groupName,setGroupName]=useState('')
+ const [newGroup,setNewGroup]=useState(false)
+ const [individualSearch,setIndividualSearch]=useState('')
  const assignmentRef=useRef<HTMLDivElement>(null)
  const [assignSearch,setAssignSearch]=useState('')
  const [assignFilter,setAssignFilter]=useState('all')
@@ -67,7 +69,7 @@ export function FieldDay({initialTab='pointage'}:{initialTab?:Tab}={}){
   }catch(e){if(version===refreshVersion.current){setDay(null);setAttendance([]);setGroups([]);setHarvests([]);setIndividual([]);setExtra(null);setError(message(e))}}finally{if(version===refreshVersion.current)setLoading(false)}
  },[date])
  useEffect(()=>{void refresh()},[refresh])
- useEffect(()=>{setSelected([]);setSelectMode(false);setSearch('');setFilter('all');setEditing(null);setUndoPresence(null);setConfirmation(null);setRename(null);setToolsOpen(false);setAssignSearch('');setAssignFilter('all')},[date])
+ useEffect(()=>{setSelected([]);setSelectMode(false);setSearch('');setFilter('all');setEditing(null);setUndoPresence(null);setConfirmation(null);setRename(null);setToolsOpen(false);setNewGroup(false);setIndividualSearch('');setAssignSearch('');setAssignFilter('all')},[date])
  async function perform(task:()=>Promise<void>,propagate=false){
   setBusy(true);setError('');setUndoPresence(null)
   try{await task();await refresh();setSelected([])}
@@ -115,7 +117,7 @@ export function FieldDay({initialTab='pointage'}:{initialTab?:Tab}={}){
  async function createNewGroup(e:FormEvent){
   e.preventDefault()
   if(!groupName.trim())return
-  await perform(async()=>{const target=day??await ensureDay(date);await createGroup(target.id,groupName.trim());setGroupName('')})
+  await perform(async()=>{const target=day??await ensureDay(date);await createGroup(target.id,groupName.trim());setGroupName('');setNewGroup(false)})
  }
  const assignmentRows=attendance.filter(a=>{const w=workers.find(w=>w.id===a.worker_id);return (!assignSearch||w?.full_name.toLocaleLowerCase('fr').includes(assignSearch.trim().toLocaleLowerCase('fr')))&&(assignFilter==='all'||(assignFilter==='unassigned'?!a.group_id&&!individual.some(p=>p.worker_id===a.worker_id):a.group_id===assignFilter))})
  const groupSacks=harvests.reduce((s,h)=>s+h.sacks,0)
@@ -158,8 +160,8 @@ export function FieldDay({initialTab='pointage'}:{initialTab?:Tab}={}){
    {visible.length===0&&<div className="field-empty">{activeWorkers.length===0?'Ajoute tes ouvriers dans le registre pour commencer le pointage.':'Aucun ouvrier ne correspond à ce filtre.'}</div>}
 
   </section>:tab==='groupes'?<section className="field-panel">
-   <div className="field-heading"><h3>Groupes de récolte</h3><span className="field-count">{groups.length} groupes</span></div>
-   <form className="field-inline" onSubmit={e=>void createNewGroup(e)}><input value={groupName} maxLength={80} placeholder="Nom du nouveau groupe" onChange={e=>setGroupName(e.target.value)}/><button disabled={busy||!groupName.trim()} type="submit"><Plus size={17}/> Créer</button></form>
+   <div className="field-heading"><div><h3>Groupes de récolte</h3><small className="ot-section-meta">{groups.length} groupes</small></div><button type="button" className="small-action" onClick={()=>{setError('');setGroupName('');setNewGroup(true)}}><Plus size={17}/> Créer</button></div>
+   {newGroup&&<ModalSheet title="Créer un groupe" busy={busy} onClose={()=>setNewGroup(false)}><form className="field-sheet-form" onSubmit={e=>void createNewGroup(e)}><label>Nom du groupe<input required value={groupName} maxLength={80} placeholder="Ex. Équipe 1" onChange={e=>setGroupName(e.target.value)}/></label>{error&&<p role="alert" className="data-error">{error}</p>}<button className="field-primary" disabled={busy||!groupName.trim()} type="submit">Créer le groupe</button></form></ModalSheet>}
    <button type="button" className="field-quiet-button ot-assignment-jump" onClick={()=>assignmentRef.current?.scrollIntoView({block:'start'})}>Affecter les présents · {attendance.length} <ArrowRight size={16}/></button><div className="field-group-cards">{groups.map(g=>{
     const members=attendance.filter(a=>a.group_id===g.id)
     return <div className="field-group-card" key={g.id}><div><span className="field-group-icon"><UsersRound size={20}/></span><div><strong>{g.name}</strong><small>{members.length} ouvriers · {harvests.some(h=>h.group_id===g.id)?'Récolte enregistrée':'En cours'}</small></div></div>
@@ -180,9 +182,10 @@ export function FieldDay({initialTab='pointage'}:{initialTab?:Tab}={}){
    <div className="field-mode-summary"><div><Layers3 size={18}/><span>Collectif au sac</span><strong>{money(harvests.reduce((s,x)=>s+x.total_cents,0))}</strong></div><div><Sprout size={18}/><span>Individuel / journée</span><strong>{money(individual.reduce((s,x)=>s+x.amount_cents,0))}</strong></div></div>
    <h4 className="field-subheading">Récolte collective au sac</h4>
    <HarvestAccounting day={day} groups={groups} attendance={attendance} workers={workers} extra={extra} onChanged={refresh}/>
-   <h4 className="field-subheading">Travail seul ou à la journée</h4>
+   <h4 className="field-subheading">Travail seul ou à la journée <small className="ot-section-meta">· {individualRows.length}</small></h4>
    <p className="field-help">Seuls les ouvriers présents sans groupe peuvent être rémunérés individuellement. Un mode par personne et par jour.</p>
-   <div className="field-individual-list">{individualRows.map(({worker,pay})=><button type="button" key={worker.id} onClick={()=>day&&setEditing(worker)}><div><strong>{worker.full_name}</strong><small>{pay?(pay.mode==='daily'?'À la journée':pay.quantity+' sac(s) individuels'):'Mode non défini'}</small></div><span>{pay?money(pay.amount_cents):'Définir'} <ArrowRight size={16}/></span></button>)}</div>
+   {individualRows.length>8&&<label className="field-search ot-individual-search"><Search size={18}/><input type="search" aria-label="Rechercher une rémunération individuelle" placeholder="Rechercher un ouvrier" value={individualSearch} onChange={e=>setIndividualSearch(e.target.value)}/></label>}
+   <div className="field-individual-list">{individualRows.filter(({worker})=>worker.full_name.toLocaleLowerCase('fr').includes(individualSearch.trim().toLocaleLowerCase('fr'))).map(({worker,pay})=><button type="button" key={worker.id} onClick={()=>day&&setEditing(worker)}><div><strong>{worker.full_name}</strong><small>{pay?(pay.mode==='daily'?'À la journée':pay.quantity+' sac(s) individuels'):'Mode non défini'}</small></div><span>{pay?money(pay.amount_cents):'Définir'} <ArrowRight size={16}/></span></button>)}</div>
    {individualRows.length===0&&<div className="field-empty">Aucun ouvrier présent sans groupe.</div>}
    <ExtraProductionCard key={date} date={date} extra={extra} groupSacks={groupSacks} soloSacks={soloSacks} onSaved={refresh}/>
    <p className="field-footnote"><Clock3 size={16}/> Les montants sont des gains acquis, pas des paiements réellement effectués.</p>

@@ -105,7 +105,7 @@
  .v2.v21 .field-segments button.active,.v2.v21 .worker-tabs button.selected{color:var(--ds-primary);background:transparent;box-shadow:none;border-bottom-color:var(--ds-primary);font-weight:700}
  .v2.v21 .field-segments button svg{width:17px;height:17px}
  .v2.v21 .ot-roster-heading{margin:0 0 4px}
- .v2.v21 .ot-roster-heading h2,.v2.v21 .field-heading h3{font:700 18px/1.25 inherit;font-family:inherit;font-size:18px;font-weight:700;color:var(--ds-primary);letter-spacing:-.4px;margin:0}
+ .v2.v21 .ot-roster-heading h2,.v2.v21 .field-heading h3{font-family:inherit;line-height:1.25;font-size:18px;font-weight:700;color:var(--ds-primary);letter-spacing:-.4px;margin:0}
  .ot-roster-actions{display:flex;align-items:center;gap:0}
  .v2.v21 .ot-roster-actions .field-quiet-button{border:0;background:transparent;padding:0 4px;color:var(--ds-primary);font-size:12px}
  .v2.v21 .ot-roster-actions .ot-shell-icon{width:44px;height:44px}
@@ -222,4 +222,27 @@
   .v2.v21 .field-segments button{font-size:11px}
   .v2.v21 .work-row .circle-initial{display:none}
  }
+}
+
+@media screen{
+ .ot-section-meta{font-size:12px;color:var(--ds-muted);font-weight:500;letter-spacing:0}
+ .v2.v21 .ot-individual-search{margin-bottom:8px}
+ .v2.v21 .field-individual-list button>div{min-width:0;overflow-wrap:anywhere}
+ .v2.v21 .field-individual-list button>span{white-space:normal;flex-shrink:0;max-width:44%;text-align:right}
+ .v2.v21 .field-individual-list button strong{font-size:14px}.v2.v21 .field-individual-list button small{font-size:12px;color:var(--ds-muted)}
+ .ot-harvest-record{display:grid;grid-template-columns:1fr 1fr;gap:12px;background:var(--ds-paper);padding:12px;border-radius:12px;margin:12px 0}
+ .ot-harvest-record>div{display:grid;gap:4px;min-width:0}.ot-harvest-record span{font-size:12px;color:var(--ds-muted)}.ot-harvest-record strong{font-size:20px;color:var(--ds-primary);overflow-wrap:anywhere;letter-spacing:-.5px}
+ .ot-harvest-edit summary{min-height:44px;padding:12px 0;font-size:14px;font-weight:600;color:var(--ds-primary);cursor:pointer}
+ .v2.v21 .ot-harvest-edit .harvest-form{margin:4px 0 12px}
+ .v2.v21 .harvest-result{padding-top:8px;margin-top:8px;border-top:1px solid var(--ds-line)}
+ .v2.v21 .harvest-total{background:transparent;padding:8px 0}
+ .v2.v21 .harvest-total strong{white-space:normal;overflow-wrap:anywhere;text-align:right}
+ .v2.v21 .harvest-form label,.v2.v21 .field-sheet-form label{min-width:0;font-size:13px;color:var(--ds-muted)}
+ .v2.v21 .harvest-form input,.v2.v21 .field-sheet-form input:not([type=checkbox]),.v2.v21 .field-sheet-form select,.v2.v21 .payroll-form input,.v2.v21 .payroll-form select,.v2.v21 .payroll-form textarea{width:100%;min-width:0;max-width:100%;background:var(--ds-paper);border:1px solid var(--ds-line);border-radius:12px;color:var(--ds-text)}
+ .v2.v21 .field-sheet-form .field-primary,.v2.v21 .field-sheet-form .small-action{background:var(--ds-primary);font-size:14px;color:white}
+ .v2.v21 .field-sheet-preview{background:var(--ds-soft);border:0;border-radius:12px;padding:12px}
+ .v2.v21 .field-status-sheet .field-status-note{color:var(--ds-muted);font-size:13px}
+ .v2.v21 .ot-modal .editor input,.v2.v21 .ot-modal .editor textarea{background:var(--ds-paper);border:1px solid var(--ds-line);border-radius:12px;min-width:0;max-width:100%}
+ .v2.v21 .payroll-row-main strong{font-size:14px}.v2.v21 .payroll-row-main small{font-size:12px;color:var(--ds-muted)}
+ .v2.v21 .payroll-row-right button{color:var(--ds-primary);background:var(--ds-soft);border-radius:9px;padding:4px 8px}
 }

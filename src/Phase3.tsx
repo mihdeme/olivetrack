@@ -50,17 +50,18 @@ function GroupRecord({ group, members, harvest, earnings, extra, onSaved } : {
     try { if(payload.reclassify)await saveGroupHarvestWithStock({groupId:group.id,sacks:payload.sacks,rateCents:payload.rate,expectedExtra:extra?.sacks??null,extraSacks:payload.nextExtra,extraNote:extra?.note??''});else await saveHarvest(group.id,payload.sacks,payload.rate);setPreserve(false);await onSaved() }
     catch(e){setError(errorText(e));if(propagate)throw e}finally{setPending(false)}
   }
-  return <div className="harvest-card">{confirmation&&<ActionDialog title={confirmation.sacks===0?'Remettre les sacs à zéro':'Modifier la récolte'} detail={confirmation.sacks===0?'Les rémunérations calculées de ce groupe seront supprimées et sa composition déverrouillée.':'Les rémunérations de ce groupe seront recalculées.'} danger={confirmation.sacks===0} onClose={()=>setConfirmation(null)} onConfirm={()=>save(confirmation,true)}/>}
-    <div className="harvest-card-top">
-      <div><strong>{group.name}</strong><small>{members.length} ouvrier(s) affecté(s)</small></div>
-      {harvest ? <span className="saved-chip"><LockKeyhole size={13}/> Enregistré</span> : <span className="draft-chip">Non enregistré</span>}
-    </div>
-    <form className="harvest-form" onSubmit={submit}>
+  const entryForm=<form className="harvest-form" onSubmit={submit}>
       <label>Sacs récoltés<input type="number" inputMode="numeric" min={0} max={100000} step={1} required value={sacks} onChange={e => setSacks(e.target.value)}/></label>
       <label>Tarif / sac (DH)<input inputMode="decimal" type="text" required value={rate} onChange={e => setRate(e.target.value)} placeholder="100"/></label>
       {extra!==undefined&&delta!==0&&<div className="stock-reclass" style={{gridColumn:'1/-1'}}><label><input type="checkbox" checked={preserve} onChange={e=>setPreserve(e.target.checked)} disabled={pending}/> Conserver les sacs physiques (reclassement)</label><span>{preserve?impossible?'Quantité supplémentaire insuffisante ou invalide.':`Sacs supplémentaires : ${extra?.sacks??0} → ${nextExtra}`:`Variation de production : ${delta>0?'+':''}${delta} sacs`}</span></div>}
       <button className="small-action" disabled={pending || impossible || !changed || parsedSacks===null || parsedRate===null || (parsedSacks>0 && members.length===0)} type="submit"><Save size={16}/>{harvest ? 'Mettre à jour' : 'Enregistrer'}</button>
     </form>
+  return <div className="harvest-card">{confirmation&&<ActionDialog title={confirmation.sacks===0?'Remettre les sacs à zéro':'Modifier la récolte'} detail={confirmation.sacks===0?'Les rémunérations calculées de ce groupe seront supprimées et sa composition déverrouillée.':'Les rémunérations de ce groupe seront recalculées.'} danger={confirmation.sacks===0} onClose={()=>setConfirmation(null)} onConfirm={()=>save(confirmation,true)}/>}
+    <div className="harvest-card-top">
+      <div><strong>{group.name}</strong><small>{members.length} ouvrier(s) affecté(s)</small></div>
+      {harvest ? <span className="saved-chip"><LockKeyhole size={13}/> Enregistré</span> : <span className="draft-chip">Non enregistré</span>}
+    </div>
+    {harvest?<><div className="ot-harvest-record"><div><span>Sacs enregistrés</span><strong>{harvest.sacks}</strong></div><div><span>Tarif / sac</span><strong>{money(harvest.rate_cents)}</strong></div></div><details className="ot-harvest-edit"><summary>Modifier les sacs ou le tarif</summary>{entryForm}</details></>:entryForm}
     {error && <p role="alert" className="data-error">{error}</p>}
     {harvest && <div className="harvest-result">
       <div className="harvest-total"><span>Rémunération totale du groupe</span><strong>{money(harvest.total_cents)}</strong></div>
