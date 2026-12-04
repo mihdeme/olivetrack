@@ -23,6 +23,8 @@ export function WorkerPayroll({ workers,initialWorkerId='' }: { workers:Worker[]
   const [payments,setPayments] = useState<WorkerPayment[]>([])
   const [earnings,setEarnings] = useState<WorkerEarning[]>([])
   const [selected,setSelected] = useState(initialWorkerId)
+  const editorRef=useRef<HTMLElement>(null)
+  const searchRef=useRef<HTMLInputElement>(null)
   const [batch,setBatch]=useState(false)
   const [onlyDue,setOnlyDue]=useState(false)
   const [confirmPayment,setConfirmPayment]=useState(false)
@@ -121,16 +123,16 @@ export function WorkerPayroll({ workers,initialWorkerId='' }: { workers:Worker[]
       <button type="button" className="field-primary" disabled={busy||uncertain||!date||!candidates.length} onClick={()=>setBatch(true)}>Paie collective · {candidates.length} à régler</button><section className="payroll-worker-choices">
         <h3>Soldes par ouvrier</h3>
         <p>Choisis un ouvrier pour une paie, une avance ou un solde de départ.</p>
-        <label className="field-search"><input type="search" aria-label="Rechercher un ouvrier à payer" placeholder="Rechercher un ouvrier" value={search} onChange={e=>setSearch(e.target.value)}/></label><label className="ot-due-filter"><input type="checkbox" checked={onlyDue} onChange={e=>setOnlyDue(e.target.checked)}/> Uniquement les soldes positifs</label><div className="payroll-worker-grid">{workers.filter(w=>w.full_name.toLocaleLowerCase("fr").includes(search.toLocaleLowerCase("fr"))&&(!onlyDue||summarizeWorker(w.id,earnings,payments).due>0)).map(w => {
+        <label className="field-search"><input ref={searchRef} type="search" aria-label="Rechercher un ouvrier à payer" placeholder="Rechercher un ouvrier" value={search} onChange={e=>setSearch(e.target.value)}/></label><label className="ot-due-filter"><input type="checkbox" checked={onlyDue} onChange={e=>setOnlyDue(e.target.checked)}/> Uniquement les soldes positifs</label><div className="payroll-worker-grid">{workers.filter(w=>w.full_name.toLocaleLowerCase("fr").includes(search.toLocaleLowerCase("fr"))&&(!onlyDue||summarizeWorker(w.id,earnings,payments).due>0)).map(w => {
           const ws = summarizeWorker(w.id,earnings,payments)
-          return <button type="button" key={w.id} disabled={busy||uncertain} className={selected===w.id?'chosen':''} onClick={()=>{setSelected(w.id);setAmount('');setNote('');clearRequest()}}>
+          return <button type="button" key={w.id} disabled={busy||uncertain} className={selected===w.id?'chosen':''} onClick={()=>{setSelected(w.id);setAmount('');setNote('');clearRequest();editorRef.current?.scrollIntoView({block:'start'})}}>
             <span>{w.full_name}{!w.is_active?' (archivé)':''}</span>
             <strong className={ws.due<0?'payroll-negative':''}>{money(ws.due)}</strong>
           </button>
         })}</div>
       </section>
-      <section className="editor payroll-editor">
-        <h3>Versement individuel</h3><p className="ot-selected-worker">{selectedWorker?.full_name??'Choisis un ouvrier'}</p>
+      <section className="editor payroll-editor" ref={editorRef}>
+        <div className="ot-pay-worker-heading"><h3>Versement individuel</h3><button type="button" className="field-quiet-button" disabled={busy||uncertain} onClick={()=>{searchRef.current?.scrollIntoView({block:'center'});searchRef.current?.focus({preventScroll:true})}}>Changer</button></div><p className="ot-selected-worker">{selectedWorker?.full_name??'Choisis un ouvrier'}</p>
         <div className="payroll-balance">
           <div><small>Gagné</small><strong>{money(stats.earned)}</strong></div>
           <div><small>Déjà versé</small><strong>{money(stats.paid)}</strong></div>

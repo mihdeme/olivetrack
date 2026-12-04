@@ -42,6 +42,7 @@ export function FieldDay({initialTab='pointage'}:{initialTab?:Tab}={}){
  const [selected,setSelected]=useState<string[]>([])
  const [selectMode,setSelectMode]=useState(false)
  const [groupName,setGroupName]=useState('')
+ const assignmentRef=useRef<HTMLDivElement>(null)
  const [assignSearch,setAssignSearch]=useState('')
  const [assignFilter,setAssignFilter]=useState('all')
  const [dayAction,setDayAction]=useState<'copy'|'delete'|null>(null)
@@ -158,14 +159,14 @@ export function FieldDay({initialTab='pointage'}:{initialTab?:Tab}={}){
   </section>:tab==='groupes'?<section className="field-panel">
    <div className="field-heading"><div><span className="field-kicker">ORGANISATION</span><h3>Groupes de récolte</h3></div><span className="field-count">{groups.length} groupes</span></div>
    <form className="field-inline" onSubmit={e=>void createNewGroup(e)}><input value={groupName} maxLength={80} placeholder="Nom du nouveau groupe" onChange={e=>setGroupName(e.target.value)}/><button disabled={busy||!groupName.trim()} type="submit"><Plus size={17}/> Créer</button></form>
-   <div className="field-group-cards">{groups.map(g=>{
+   <button type="button" className="field-quiet-button ot-assignment-jump" onClick={()=>assignmentRef.current?.scrollIntoView({block:'start'})}>Affecter les présents · {attendance.length} <ArrowRight size={16}/></button><div className="field-group-cards">{groups.map(g=>{
     const members=attendance.filter(a=>a.group_id===g.id)
     return <div className="field-group-card" key={g.id}><div><span className="field-group-icon"><UsersRound size={20}/></span><div><strong>{g.name}</strong><small>{members.length} ouvriers · {harvests.some(h=>h.group_id===g.id)?'Récolte enregistrée':'En cours'}</small></div></div>
     <div className="v2-group-actions"><button disabled={busy} onClick={()=>setRename({id:g.id,name:g.name})}><Pencil size={16}/> Renommer</button><button disabled={busy||members.length>0||harvests.some(h=>h.group_id===g.id)} onClick={()=>setConfirmation({title:'Supprimer le groupe',detail:'Supprimer « '+g.name+' » ? Seuls les groupes vides peuvent être supprimés.',danger:true,task:()=>deleteEmptyGroup(g.id)})}><Trash2 size={16}/> Supprimer</button></div>
     <details className="ot-disclosure"><summary>Voir les {members.length} membres</summary><div className="field-group-members">{members.map(m=><span key={m.id}>{workers.find(w=>w.id===m.worker_id)?.full_name}</span>)}</div></details></div>
    })}</div>
    {groups.length===0&&<div className="field-empty">Crée ton premier groupe pour cette date.</div>}
-   <div className="field-heading"><h3>Affecter les présents</h3><span className="field-count">{assignmentRows.length}/{attendance.length}</span></div>
+   <div className="field-heading ot-assignment-heading" ref={assignmentRef}><h3>Affecter les présents</h3><span className="field-count">{assignmentRows.length}/{attendance.length}</span></div>
    <div className="ot-assignment-tools"><label className="field-search"><Search size={18}/><input type="search" aria-label="Rechercher un présent" placeholder="Nom de l’ouvrier" value={assignSearch} onChange={e=>setAssignSearch(e.target.value)}/></label><select aria-label="Filtrer les affectations" value={assignFilter} onChange={e=>setAssignFilter(e.target.value)}><option value="all">Tous les présents</option><option value="unassigned">À affecter</option>{groups.map(g=><option key={g.id} value={g.id}>{g.name}</option>)}</select></div>
    <div className="field-assign-list">{assignmentRows.map(a=>{
     const w=workers.find(x=>x.id===a.worker_id)

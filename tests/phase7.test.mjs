@@ -26,7 +26,10 @@ test('Export paginates reliably with composite earnings key, and fails closed',(
  assert.match(backup,/if\(rows\.length>=50000\)/)
 })
 test('Download is client-only, explicit, warns that backup is unencrypted',()=>{
- assert.match(panel,/window\.confirm/)
+ assert.match(panel,/setConfirm\(true\)/)
+ assert.match(panel,/onConfirm=\{exportData\}/)
+ assert.match(panel,/Exporter les données privées/)
+ assert.doesNotMatch(panel,/window\.confirm/)
  assert.match(panel,/NON CHIFFRÉ/)
  assert.match(panel,/données personnelles et financières/)
  assert.match(panel,/restauration complète n’est pas automatisée/)

@@ -29,7 +29,11 @@ test('One-step sheet offers a deliberate mode choice and monetary change preview
  assert.match(sheet,/Individuel au sac/)
  assert.match(sheet,/À la journée/)
  assert.match(sheet,/Ancien gain individuel/)
- assert.match(sheet,/window\.confirm/)
+ assert.match(sheet,/setReview\(true\)/)
+ assert.match(sheet,/Appliquer le changement/)
+ assert.match(sheet,/Revenir au formulaire/)
+ assert.match(sheet,/ModalSheet/)
+ assert.doesNotMatch(sheet,/window\.confirm/)
  assert.match(sheet,/Les paiements déjà effectués ne seront pas modifiés/)
 })
 test('One edit path available from daily pointage, grouping and gains',()=>{

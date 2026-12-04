@@ -206,13 +206,10 @@ export function Phase5({initialSection='ledger'}:{initialSection?:Section}={}){
   {notice&&<p className="payroll-success" role="status"><Check size={16}/>{notice}</p>}
   {!loaded?<div className="field-empty">Chargement du livre de campagne…</div>:loadFailed?<div className="field-empty"><button className="field-quiet-button" onClick={()=>void refresh()}>Réessayer le chargement</button></div>:<>
    {(section==='sale'||section==='receipt')&&<div className="p5-buyers">
-    <div className="p5-section-heading"><div><span className="field-kicker">PARTENAIRES</span><h3>Acheteurs</h3></div><button className="p5-subaction" onClick={()=>setBuyerSheet('new')}><Plus size={17}/> Ajouter</button></div>
+    <div className="p5-section-heading"><h3>Acheteur</h3><div className="ot-buyer-actions">{currentBuyer&&<button type="button" className="p5-subaction" aria-label="Modifier l’acheteur" onClick={()=>setBuyerSheet(currentBuyer.buyer)}><Pencil size={16}/> Modifier</button>}<button className="p5-subaction" onClick={()=>setBuyerSheet('new')}><Plus size={17}/> Ajouter</button></div></div>
     {buyers.length===0?<p className="p5-help">Ajoute d’abord un acheteur pour enregistrer un bon ou un encaissement.</p>:<>
-     <label className="p5-field">Acheteur<select value={buyerId} onChange={e=>setBuyerId(e.target.value)}>{buyers.map(b=><option key={b.id} value={b.id}>{b.name}{!b.is_active?' (archivé)':''}</option>)}</select></label>
-     {currentBuyer&&<div className="p5-buyer-card">
-      <div><strong>{currentBuyer.buyer.name}</strong><button title="Modifier l’acheteur" aria-label="Modifier l’acheteur" onClick={()=>setBuyerSheet(currentBuyer.buyer)}><Pencil size={16}/></button></div>
-      <section><span>Vendu : {money(currentBuyer.sold)}</span><span>Reçu : {money(currentBuyer.received)}</span><strong>{currentBuyer.outstanding>=0?'Reste à encaisser':'Crédit acheteur'} : {money(Math.abs(currentBuyer.outstanding))}</strong></section>
-     </div>}
+     <label className="p5-field"><select aria-label="Acheteur" value={buyerId} onChange={e=>setBuyerId(e.target.value)}>{buyers.map(b=><option key={b.id} value={b.id}>{b.name}{!b.is_active?' (archivé)':''}</option>)}</select></label>
+     {currentBuyer&&<details className="ot-disclosure ot-buyer-balance"><summary>{currentBuyer.outstanding>=0?'Reste à encaisser':'Crédit acheteur'} : {money(Math.abs(currentBuyer.outstanding))}</summary><p>Vendu : {money(currentBuyer.sold)} · Reçu : {money(currentBuyer.received)}</p></details>}
     </>}
    </div>}
    {section==='expense'&&<section className="p5-form finance-breakdown">
