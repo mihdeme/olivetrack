@@ -36,3 +36,5 @@ Cash defaults to a banking-style dashboard: net cash flow, receipts and paid exp
 GO 3 refinement: stock tab hides unrelated daily metrics, keeps selected date for adjustment, delivery verification remains prominent without extra button row. Browser tests exercise receipt and expense confirmations and transaction correction/reversal cancellation. Tests use mocked RPCs; SQL workflow separately verifies actual persistence and guards.
 
 First WebKit visual inspection: cash dashboard, delivery, transaction sheet and stock adjustment are legible and consistent with GO 1. Compacted buyer summary and removed the harvest date from the campaign stock screen; adjustment opens with today's date, editable inside its sheet. Corrected test expectation for the existing fr-MA thousands separator (dot).
+
+Updated the legacy stock integration assertion to expect the current local date as the default adjustment date; the stock route remains within Récolte. Added focused 320px cash/stock and empty-cash browser coverage.

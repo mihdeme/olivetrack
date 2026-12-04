@@ -5,7 +5,7 @@ const read=p=>readFileSync('src/'+p,'utf8')
 test('Stock is integrated into harvest without new main navigation',()=>{
  const ui=read('FieldDay.tsx')
  assert.match(ui,/id:'stock',label:'Stock'/)
- assert.match(ui,/<StockPanel date=\{date\}/)
+ assert.match(ui,/<StockPanel date=\{localDate\(\)\}/)
  assert.match(ui,/<ExtraProductionCard/)
  assert.match(ui,/groupSacks\+soloSacks\+\(extra\?\.sacks\?\?0\)/)
 })
