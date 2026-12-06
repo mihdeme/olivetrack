@@ -1,3 +1,6 @@
+import {listResidualContributions,type ResidualContribution} from './residual-data'
+import {ResidualEditor,type ResidualTarget} from './ResidualEditor'
+import {kgLabel} from './residual-model'
 import {allowNavigation,useMutationGuard} from './mutation-guard'
 import {ModalSheet} from './ModalSheet'
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
@@ -37,6 +40,8 @@ export function FieldDay({initialTab='pointage'}:{initialTab?:Tab}={}){
  const [individual,setIndividual]=useState<IndividualCompensation[]>([])
  const [harvests,setHarvests]=useState<GroupHarvest[]>([])
  const [extra,setExtra]=useState<ExtraProduction|null>(null)
+ const [residuals,setResiduals]=useState<ResidualContribution[]>([])
+ const [residualTarget,setResidualTarget]=useState<ResidualTarget|null>(null)
  const [tab,setTab]=useState<Tab>(initialTab)
  const [filter,setFilter]=useState<Filter>('all')
  const [search,setSearch]=useState('')
@@ -65,13 +70,13 @@ export function FieldDay({initialTab='pointage'}:{initialTab?:Tab}={}){
   setLoading(true);setDayReady(false)
   try{
    const [ws,wd]=await Promise.all([listWorkers(),getDay(date)])
-   const [gs,at,ic,ha,ep]=wd?await Promise.all([listGroups(wd.id),listAttendance(wd.id),listIndividualCompensations(wd.id),getHarvestForDay(wd.id).then(x=>x.harvests),getExtraProduction(wd.id)]):[[],[],[],[],null]
+   const [gs,at,ic,ha,ep,rs]=wd?await Promise.all([listGroups(wd.id),listAttendance(wd.id),listIndividualCompensations(wd.id),getHarvestForDay(wd.id).then(x=>x.harvests),getExtraProduction(wd.id),listResidualContributions(wd.id)]):[[],[],[],[],null,[]]
    if(version!==refreshVersion.current)return
-   setWorkers(ws);setDay(wd);setGroups(gs);setAttendance(at);setIndividual(ic);setHarvests(ha);setExtra(ep);setDayReady(true);setError('')
-  }catch(e){if(version===refreshVersion.current){setDay(null);setAttendance([]);setGroups([]);setHarvests([]);setIndividual([]);setExtra(null);setError(message(e))}}finally{if(version===refreshVersion.current)setLoading(false)}
+   setWorkers(ws);setDay(wd);setGroups(gs);setAttendance(at);setIndividual(ic);setHarvests(ha);setExtra(ep);setResiduals(rs);setDayReady(true);setError('')
+  }catch(e){if(version===refreshVersion.current){setDay(null);setAttendance([]);setGroups([]);setHarvests([]);setIndividual([]);setExtra(null);setResiduals([]);setError(message(e))}}finally{if(version===refreshVersion.current)setLoading(false)}
  },[date])
  useEffect(()=>{void refresh()},[refresh])
- useEffect(()=>{setSelected([]);setSelectMode(false);setSearch('');setFilter('all');setEditing(null);setUndoPresence(null);setConfirmation(null);setRename(null);setToolsOpen(false);setNewGroup(false);setIndividualSearch('');setAssignSearch('');setAssignFilter('all')},[date])
+ useEffect(()=>{setSelected([]);setSelectMode(false);setSearch('');setFilter('all');setEditing(null);setResidualTarget(null);setUndoPresence(null);setConfirmation(null);setRename(null);setToolsOpen(false);setNewGroup(false);setIndividualSearch('');setAssignSearch('');setAssignFilter('all')},[date])
  async function perform(task:()=>Promise<void>,propagate=false){
   setBusy(true);setError('');setUndoPresence(null)
   try{await task();await refresh();setSelected([])}
@@ -90,8 +95,8 @@ export function FieldDay({initialTab='pointage'}:{initialTab?:Tab}={}){
  })
  async function changePresence(workerId:string){
   const isPresent=presentIds.has(workerId)
-  if(isPresent && (individual.some(p=>p.worker_id===workerId) ||
-      attendance.some(a=>a.worker_id===workerId && a.group_id && harvests.some(h=>h.group_id===a.group_id)))){
+  if(isPresent && (individual.some(p=>p.worker_id===workerId) || residuals.some(r=>r.worker_id===workerId) ||
+      attendance.some(a=>a.worker_id===workerId && a.group_id && (harvests.some(h=>h.group_id===a.group_id)||residuals.some(r=>r.group_id===a.group_id))))){
     const worker=workers.find(w=>w.id===workerId)
     if(worker)setEditing(worker)
     return
@@ -124,12 +129,12 @@ export function FieldDay({initialTab='pointage'}:{initialTab?:Tab}={}){
  const assignmentRows=attendance.filter(a=>{const w=workers.find(w=>w.id===a.worker_id);return (!assignSearch||w?.full_name.toLocaleLowerCase('fr').includes(assignSearch.trim().toLocaleLowerCase('fr')))&&(assignFilter==='all'||(assignFilter==='unassigned'?!a.group_id&&!individual.some(p=>p.worker_id===a.worker_id):a.group_id===assignFilter))})
  const groupSacks=harvests.reduce((s,h)=>s+h.sacks,0)
  const soloSacks=individual.filter(x=>x.mode==='individual_sacks').reduce((s,x)=>s+x.quantity,0)
- const earningsTotal=harvests.reduce((s,h)=>s+h.total_cents,0)+individual.reduce((s,x)=>s+x.amount_cents,0)
+ const earningsTotal=harvests.reduce((s,h)=>s+h.total_cents,0)+individual.reduce((s,x)=>s+x.amount_cents,0)+residuals.reduce((s,x)=>s+x.amount_cents,0)
  const individualRows=attendance.filter(a=>!a.group_id).map(a=>({worker:workers.find(w=>w.id===a.worker_id),pay:individual.find(x=>x.worker_id===a.worker_id)})).filter((x):x is {worker:Worker,pay:IndividualCompensation|undefined}=>Boolean(x.worker))
  return <div className="field-day" data-tab={tab}>{confirmation&&<ActionDialog title={confirmation.title} detail={confirmation.detail} danger={confirmation.danger} onClose={()=>setConfirmation(null)} onConfirm={()=>perform(confirmation.task,true)}/>} {rename&&<RenameGroupDialog name={rename.name} onClose={()=>setRename(null)} onSave={name=>perform(()=>renameGroup(rename.id,name),true)}/>} {dayAction&&<ActionDialog title={dayAction==="copy"?"Reprendre les groupes de la veille":"Supprimer la journée vide"} detail={dayAction==="copy"?"Les ouvriers actifs et leurs groupes seront repris, sans salaire ni sac. La journée doit être vide.":"Aucun groupe, présence ni production ne doit rester."} danger={dayAction==="delete"} onClose={()=>setDayAction(null)} onConfirm={async()=>{if(dayAction==="copy")await copyPreviousTeam(date);else if(day)await deleteEmptyDay(day.id);await refresh()}}/>}
-  {tab!=='stock'&&<div className="field-date-row ot-day-date"><button className="field-icon on-dark" disabled={busy||loading||Boolean(editing)} onClick={()=>setDate(d=>adjacentDate(d,-1))} aria-label="Jour précédent"><ArrowLeft size={20}/></button>
-     <label className="field-date-label"><CalendarDays size={17}/><span className="ot-date-text" aria-hidden="true">{formatDate(date)}</span><span className="ot-date-short" aria-hidden="true">{new Date(date+'T12:00:00').toLocaleDateString('fr-FR',{weekday:'short',day:'numeric',month:'short'})}</span><input aria-label="Date de récolte" type="date" disabled={busy||loading||Boolean(editing)} value={date} onChange={e=>e.target.value&&setDate(e.target.value)}/></label>
-     <button className="field-icon on-dark" disabled={busy||loading||Boolean(editing)} onClick={()=>setDate(d=>adjacentDate(d,1))} aria-label="Jour suivant"><ArrowRight size={20}/></button></div>}
+  {tab!=='stock'&&<div className="field-date-row ot-day-date"><button className="field-icon on-dark" disabled={busy||loading||Boolean(editing)} onClick={()=>{if(allowNavigation())setDate(d=>adjacentDate(d,-1))}} aria-label="Jour précédent"><ArrowLeft size={20}/></button>
+     <label className="field-date-label"><CalendarDays size={17}/><span className="ot-date-text" aria-hidden="true">{formatDate(date)}</span><span className="ot-date-short" aria-hidden="true">{new Date(date+'T12:00:00').toLocaleDateString('fr-FR',{weekday:'short',day:'numeric',month:'short'})}</span><input aria-label="Date de récolte" type="date" disabled={busy||loading||Boolean(editing)} value={date} onChange={e=>{if(e.target.value&&allowNavigation())setDate(e.target.value)}}/></label>
+     <button className="field-icon on-dark" disabled={busy||loading||Boolean(editing)} onClick={()=>{if(allowNavigation())setDate(d=>adjacentDate(d,1))}} aria-label="Jour suivant"><ArrowRight size={20}/></button></div>}
   {tab!=='stock'&&<section className="field-hero ot-day-hero">
    <div className="field-hero-stats"><div><span>Présents</span><strong>{dayReady?attendance.length:'—'}<small> / {dayReady?activeWorkers.length:'—'}</small></strong></div><div><span>Sacs</span><strong>{dayReady?groupSacks+soloSacks+(extra?.sacks??0):'—'}</strong></div><div><span>Gains du jour</span><strong>{dayReady?money(earningsTotal):'—'}</strong></div></div>
    <div className="ot-day-progress" role="progressbar" aria-label="Progression des présences" aria-valuemin={0} aria-valuemax={100} aria-valuenow={dayReady&&activeWorkers.length?Math.round(attendance.length/activeWorkers.length*100):0}><span style={{width:(dayReady&&activeWorkers.length?attendance.length/activeWorkers.length*100:0)+'%'}}/></div>
@@ -181,18 +186,19 @@ export function FieldDay({initialTab='pointage'}:{initialTab?:Tab}={}){
   </section>:tab==='stock'?<StockPanel date={localDate()}/>:<section className="field-panel">
    <div className="field-heading"><h3>Production et gains</h3></div>
 
-   <div className="field-mode-summary"><div><Layers3 size={18}/><span>Collectif au sac</span><strong>{money(harvests.reduce((s,x)=>s+x.total_cents,0))}</strong></div><div><Sprout size={18}/><span>Individuel / journée</span><strong>{money(individual.reduce((s,x)=>s+x.amount_cents,0))}</strong></div></div>
+   <div className="field-mode-summary"><div><Layers3 size={18}/><span>Collectif au sac</span><strong>{money(harvests.reduce((s,x)=>s+x.total_cents,0)+residuals.filter(r=>r.group_id).reduce((s,r)=>s+r.amount_cents,0))}</strong></div><div><Sprout size={18}/><span>Individuel / journée</span><strong>{money(individual.reduce((s,x)=>s+x.amount_cents,0)+residuals.filter(r=>r.worker_id).reduce((s,r)=>s+r.amount_cents,0))}</strong></div></div>
    <h4 className="field-subheading">Récolte collective au sac</h4>
-   <HarvestAccounting day={day} groups={groups} attendance={attendance} workers={workers} extra={extra} onChanged={refresh} compact/>
+   <HarvestAccounting day={day} groups={groups} attendance={attendance} workers={workers} extra={extra} residuals={residuals} onResidual={setResidualTarget} onChanged={refresh} compact/>
    <h4 className="field-subheading">Travail seul ou à la journée <small className="ot-section-meta">· {individualRows.length}</small></h4>
    <p className="field-help">Seuls les ouvriers présents sans groupe peuvent être rémunérés individuellement. Un mode par personne et par jour.</p>
    {individualRows.length>8&&<label className="field-search ot-individual-search"><Search size={18}/><input type="search" aria-label="Rechercher une rémunération individuelle" placeholder="Rechercher un ouvrier" value={individualSearch} onChange={e=>setIndividualSearch(e.target.value)}/></label>}
-   <div className="field-individual-list">{individualRows.filter(({worker})=>worker.full_name.toLocaleLowerCase('fr').includes(individualSearch.trim().toLocaleLowerCase('fr'))).map(({worker,pay})=><button type="button" key={worker.id} onClick={()=>day&&setEditing(worker)}><div><strong>{worker.full_name}</strong><small>{pay?(pay.mode==='daily'?'À la journée':pay.quantity+' sac(s) individuels'):'Mode non défini'}</small></div><span>{pay?money(pay.amount_cents):'Définir'} <ArrowRight size={16}/></span></button>)}</div>
+   <div className="field-individual-list">{individualRows.filter(({worker})=>worker.full_name.toLocaleLowerCase('fr').includes(individualSearch.trim().toLocaleLowerCase('fr'))).map(({worker,pay})=>{const r=residuals.find(x=>x.worker_id===worker.id);return <div className="ot-individual-residual" key={worker.id}><button type="button" onClick={()=>day&&setEditing(worker)}><div><strong>{worker.full_name}</strong><small>{pay?(pay.mode==='daily'?'À la journée':pay.quantity+' sac(s) individuels'):r?'Au kilo uniquement':'Mode non défini'}</small></div><span>{pay||r?money((pay?.amount_cents??0)+(r?.amount_cents??0)):'Définir'} <ArrowRight size={16}/></span></button>{day&&pay?.mode!=='daily'&&<button type="button" className="ot-residual-row" onClick={()=>setResidualTarget({dayId:day.id,groupId:null,workerId:worker.id,name:worker.full_name,rate:pay?.rate_cents??10000,members:1,existing:r})}><span><strong>Kilos résiduels</strong><small>{r?kgLabel(r.weight_grams)+' · '+money(r.amount_cents):'Ajouter un complément'}</small></span><span>{r?'Modifier':'+'}</span></button>}</div>})}</div>
    {individualRows.length===0&&<div className="field-empty">Aucun ouvrier présent sans groupe.</div>}
-   <ExtraProductionCard key={date} date={date} extra={extra} groupSacks={groupSacks} soloSacks={soloSacks} onSaved={refresh}/>
+   <ExtraProductionCard key={date} date={date} extra={extra} groupSacks={groupSacks} soloSacks={soloSacks} residuals={residuals} onSaved={refresh}/>
    <p className="field-footnote"><Clock3 size={16}/> Les montants sont des gains acquis, pas des paiements réellement effectués.</p>
   </section>}
-  {!loading&&dayReady&&editing&&day&&<WorkerStatusSheet key={editing.id+'-'+date} worker={editing} day={day} attendance={attendance.find(a=>a.worker_id===editing.id)} individual={individual.find(x=>x.worker_id===editing.id)} groups={groups} extra={extra} lockedGroupIds={harvests.map(h=>h.group_id)} onClose={()=>setEditing(null)} onSaved={refresh}/>}
+  {!loading&&dayReady&&editing&&day&&<WorkerStatusSheet key={editing.id+'-'+date} worker={editing} day={day} attendance={attendance.find(a=>a.worker_id===editing.id)} individual={individual.find(x=>x.worker_id===editing.id)} groups={groups} extra={extra} residual={residuals.find(r=>r.worker_id===editing.id)} lockedGroupIds={[...harvests.map(h=>h.group_id),...residuals.flatMap(r=>r.group_id?[r.group_id]:[])]} onClose={()=>setEditing(null)} onSaved={refresh}/>}
+  {residualTarget&&<ResidualEditor target={residualTarget} onClose={()=>setResidualTarget(null)} onSaved={refresh}/>}
  </div>
 }
 

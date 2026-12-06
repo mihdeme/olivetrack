@@ -8,11 +8,11 @@ const reports=readFileSync('src/Reports.tsx','utf8')
 const earnings=readFileSync('src/phase3-data.ts','utf8')
 const print=readFileSync('src/report-print.css','utf8')
 const expected=['workers','work_days','harvest_groups','attendances','group_harvests',
- 'worker_earnings','worker_day_compensations','worker_payments','olives_buyers','campaign_ledger','stock_control','daily_extra_production','stock_adjustments']
+ 'worker_earnings','worker_day_compensations','worker_payments','olives_buyers','campaign_ledger','stock_control','daily_extra_production','stock_adjustments','residual_contributions','residual_earnings','residual_requests']
 
-test('Backup covers all 13 live tables, including immutable financial journals',()=>{
+test('Backup covers all 16 live tables, including immutable financial journals',()=>{
  for(const name of expected) assert.match(backup,new RegExp("'"+name+"'"))
- assert.match(backup,/schema:'olivetrack-export-v2'/)
+ assert.match(backup,/schema:'olivetrack-export-v3'/)
  assert.match(backup,/row_counts/)
  assert.match(backup,/source:'supabase-owner-readonly'/)
  assert.match(backup,/\.select\('\*'\)/)

@@ -1,3 +1,5 @@
+import {listResidualContributions,listResidualEarnings,type ResidualContribution,type ResidualEarning} from './residual-data'
+import {kgLabel} from './residual-model'
 import { supabase } from './supabase'
 import { listWorkers, type Worker } from './phase2-data'
 import { listBuyers, listLedger, type Buyer, type Entry } from './phase5-data'
@@ -17,6 +19,7 @@ export type ReportData={
  workers:Worker[];buyers:Buyer[];ledger:Entry[];payments:WorkerPayment[];
  days:Day[];groups:Group[];attendances:AttendanceRow[];
  harvests:Harvest[];groupEarnings:GroupEarning[];individual:Individual[];
+ residuals?:ResidualContribution[];residualEarnings?:ResidualEarning[];
  stock:StockSummary;stockMovements:StockMovement[]
 }
 function db(){if(!supabase)throw Error('Supabase non configuré.');return supabase}
@@ -43,7 +46,7 @@ async function allStockMovements():Promise<StockMovement[]>{
  }
 }
 export async function readReportData():Promise<ReportData>{
- const [workers,buyers,ledger,payroll,days,groups,attendances,harvests,groupEarnings,individual,stock,stockMovements]=await Promise.all([
+ const [workers,buyers,ledger,payroll,days,groups,attendances,harvests,groupEarnings,individual,stock,stockMovements,residuals,residualEarnings]=await Promise.all([
   listWorkers(),listBuyers(),listLedger(),readPayroll(),
   pages<Day>('work_days','id,work_date','id'),
   pages<Group>('harvest_groups','id,work_day_id,name','id'),
@@ -51,9 +54,9 @@ export async function readReportData():Promise<ReportData>{
   pages<Harvest>('group_harvests','id,work_day_id,group_id,sacks,rate_cents,total_cents','id'),
   pages<GroupEarning>('worker_earnings','harvest_id,worker_id,amount_cents','harvest_id'),
   pages<Individual>('worker_day_compensations','work_day_id,worker_id,mode,quantity,rate_cents,amount_cents','id'),
-  getStockSummary(),allStockMovements(),
+  getStockSummary(),allStockMovements(),listResidualContributions(),listResidualEarnings(),
  ])
- return {workers,buyers,ledger,payments:payroll.payments,days,groups,attendances,harvests,groupEarnings,individual,stock,stockMovements}
+ return {workers,buyers,ledger,payments:payroll.payments,days,groups,attendances,harvests,groupEarnings,individual,stock,stockMovements,residuals,residualEarnings}
 }
 export function period(date:string,start:string,end:string){return date>=start&&date<=end}
 export function isoToday(){
@@ -85,6 +88,8 @@ export function payrollRows(data:ReportData,start:string,end:string){
   const date=daysById.get(e.work_day_id)
   if(date)add(earned,e.worker_id,date,e.amount_cents)
  }
+ const residualById=new Map((data.residuals??[]).map(r=>[r.id,r]))
+ for(const e of data.residualEarnings??[]){const r=residualById.get(e.contribution_id);const date=r?daysById.get(r.work_day_id):undefined;if(date)add(earned,e.worker_id,date,e.amount_cents)}
  for(const p of data.payments)add(paid,p.worker_id,p.payment_date,p.amount_cents)
  return data.workers.map(w=>{
   const e=earned.get(w.id)??{before:0,during:0}
@@ -106,7 +111,8 @@ export function harvestRows(data:ReportData,start:string,end:string){
   mode:i.mode==='daily'?'À la journée':'Individuel au sac',
   sacks:i.mode==='individual_sacks'?i.quantity:0,amount:i.amount_cents,
  }))
- return [...harvested,...solo].sort((a,b)=>a.date.localeCompare(b.date)||a.label.localeCompare(b.label,'fr'))
+ const residual=(data.residuals??[]).filter(r=>dayIds.has(r.work_day_id)).map(r=>({date:dates.get(r.work_day_id)??'',label:r.group_id?groupById.get(r.group_id)?.name??'Groupe archivé':data.workers.find(w=>w.id===r.worker_id)?.full_name??'Ouvrier archivé',mode:'Kilos résiduels · '+kgLabel(r.weight_grams),sacks:0,amount:r.amount_cents}))
+ return [...harvested,...solo,...residual].sort((a,b)=>a.date.localeCompare(b.date)||a.label.localeCompare(b.label,'fr'))
 }
 export function buyerRows(data:ReportData,start:string,end:string){
  return data.buyers.map(b=>{

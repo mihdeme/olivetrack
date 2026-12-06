@@ -1,3 +1,6 @@
+import {money} from './phase3-data'
+import type {ResidualContribution} from './residual-data'
+import {kgLabel} from './residual-model'
 import {useMutationGuard} from './mutation-guard'
 import {DateControl} from './DateControl'
 import {useCallback,useEffect,useRef,useState,type FormEvent} from 'react'
@@ -10,7 +13,7 @@ import './stock.css'
 const msg=(e:unknown)=>e instanceof Error?e.message:'Opération impossible.'
 const sourceFilters:Record<string,StockSource[]>={production:['group','individual','extra'],delivery:['sale','sale_reversal'],adjustment:['adjustment']}
 const labels={group:'Récolte collective',individual:'Récolte individuelle',extra:'Production supplémentaire',sale:'Livraison',sale_reversal:'Annulation de livraison',adjustment:'Ajustement'}
-export function ExtraProductionCard({date,extra,groupSacks,soloSacks,onSaved}:{date:string;extra:ExtraProduction|null;groupSacks:number;soloSacks:number;onSaved:()=>Promise<void>}){
+export function ExtraProductionCard({date,extra,groupSacks,soloSacks,residuals=[],onSaved}:{date:string;extra:ExtraProduction|null;groupSacks:number;soloSacks:number;residuals?:ResidualContribution[];onSaved:()=>Promise<void>}){
  const [confirmExtra,setConfirmExtra]=useState(false)
  const [value,setValue]=useState(String(extra?.sacks??0))
  const [note,setNote]=useState(extra?.note??'')
@@ -32,7 +35,8 @@ export function ExtraProductionCard({date,extra,groupSacks,soloSacks,onSaved}:{d
   <div className="stock-line"><span>Collectifs + individuels</span><strong>{groupSacks+soloSacks}</strong></div>
   <form onSubmit={submit} className="stock-form">
    <label>Sacs supplémentaires<input type="number" inputMode="numeric" min="0" max="100000" step="1" required value={value} onChange={e=>setValue(e.target.value)} disabled={busy}/></label>
-   <p>Uniquement les sacs non déjà comptés, notamment ceux des journaliers. Laisser à zéro pour les tâches annexes. Aucun effet sur les salaires.</p>
+   <p>Uniquement les sacs non déjà comptés, notamment ceux des journaliers. Laisser à zéro pour les tâches annexes. Le nombre de sacs n’a aucun effet direct sur les salaires. Les kilos résiduels sont rémunérés dans les fiches ci-dessus.</p>
+   <div className="ot-residual-recap"><div className="stock-line"><span>Kilos résiduels attribués</span><strong>{kgLabel(residuals.reduce((s,r)=>s+r.weight_grams,0))}</strong></div><div className="stock-line"><span>Gains supplémentaires</span><strong>{money(residuals.reduce((s,r)=>s+r.amount_cents,0))}</strong></div><p>Référence indicative : {valid?kgLabel(n*80000):'—'} pour les sacs supplémentaires (80 kg/sac). Les journaliers et le poids réel peuvent expliquer un écart.</p></div>
    <label>Note (facultative)<input maxLength={400} value={note} onChange={e=>setNote(e.target.value)} disabled={busy}/></label>
    <div className="stock-line stock-total"><span>Total prévu du jour</span><strong>{valid?groupSacks+soloSacks+n:'—'} sacs</strong></div>
    {error&&<p className="data-error" role="alert">{error}</p>}

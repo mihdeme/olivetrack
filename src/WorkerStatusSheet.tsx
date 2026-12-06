@@ -1,3 +1,4 @@
+import type {ResidualContribution} from './residual-data'
 import {ModalSheet} from './ModalSheet'
 import { useState, type FormEvent } from 'react'
 import { ArrowRightLeft, Check, LockKeyhole } from 'lucide-react'
@@ -10,7 +11,7 @@ import {changeWorkerStatusWithStock,type ExtraProduction} from './stock-data'
 
 type Props = {
  worker:Worker; day:WorkDay; attendance?:Attendance; individual?:IndividualCompensation
- groups:HarvestGroup[]; lockedGroupIds:string[]; extra?:ExtraProduction|null
+ groups:HarvestGroup[]; residual?:ResidualContribution; lockedGroupIds:string[]; extra?:ExtraProduction|null
  onClose:()=>void; onSaved:()=>Promise<void>
 }
 function currentStatus(attendance?:Attendance, individual?:IndividualCompensation):DayStatus {
@@ -26,7 +27,7 @@ const names:Record<DayStatus,string>={
  daily:'Payé à la journée',
  individual_sacks:'Individuel au sac',
 }
-export function WorkerStatusSheet({worker,day,attendance,individual,groups,lockedGroupIds,extra,onClose,onSaved}:Props){
+export function WorkerStatusSheet({worker,day,attendance,individual,groups,lockedGroupIds,extra,residual,onClose,onSaved}:Props){
  const initial = currentStatus(attendance,individual)
  const [status,setStatus]=useState<DayStatus>(initial)
  const [groupId,setGroupId]=useState(attendance?.group_id??'')
@@ -52,7 +53,7 @@ export function WorkerStatusSheet({worker,day,attendance,individual,groups,locke
  const impossible=reclassify&&(nextExtra<0||nextExtra>100000)
  const invalid=Boolean((status==='group'&&!groupId) || (status==='individual_sacks' && (qty===null||qty<1)) || ((status==='daily'||status==='individual_sacks')&&rateCents===null))
  const otherGroup=attendance?.group_id!==groupId || status!=='group'
- const locked=Boolean((originalGroupLocked && otherGroup) || (targetGroupLocked && (!attendance?.group_id || attendance.group_id!==groupId)))
+ const locked=Boolean((residual&&status!=='individual_sacks'&&status!==initial)||(originalGroupLocked && otherGroup) || (targetGroupLocked && (!attendance?.group_id || attendance.group_id!==groupId)))
  function chooseMode(next:DayStatus){
   setStatus(next);setError('');setReview(false)
   if(next==='daily' && initial!=='daily')setRate('120')
@@ -103,7 +104,7 @@ export function WorkerStatusSheet({worker,day,attendance,individual,groups,locke
     </label>}
     {projected!==null&&<div className="field-sheet-preview"><span>Nouveau gain individuel</span><strong>{money(projected)}</strong></div>}
     {initial==='group'&&<div className="field-status-note"><ArrowRightLeft size={17}/> La rémunération collective dépend des sacs du groupe et de tous ses membres. Le montant sera recalculé lors de sa saisie.</div>}
-    {locked&&<div className="field-status-locked"><LockKeyhole size={18}/><span>Récolte collective déjà enregistrée : corrige d’abord les sacs de ce groupe dans l’onglet Production pour libérer la modification.</span></div>}
+    {residual&&<p className="field-status-note">Un complément de {money(residual.amount_cents)} est enregistré. Annule-le depuis Production avant de changer de mode ou de présence.</p>}{locked&&<div className="field-status-locked"><LockKeyhole size={18}/><span>Récolte collective déjà enregistrée : corrige d’abord les sacs de ce groupe dans l’onglet Production pour libérer la modification.</span></div>}
     {individual&&<p className="field-status-note">Gain actuel : {money(individual.amount_cents)}. Le changement remplace ce gain, sans toucher aux versements déjà enregistrés.</p>}
     {sackDelta!==0&&extra!==undefined&&<div className="stock-reclass"><label><input type="checkbox" checked={preserve} onChange={e=>setPreserve(e.target.checked)} disabled={pending}/> Conserver la production physique du jour</label><span>{preserve?impossible?'Pas assez de sacs supplémentaires pour ce reclassement. Décochez uniquement si la production physique doit réellement changer.':`Production supplémentaire : ${extra?.sacks??0} → ${nextExtra} sacs.`:`La production physique changera de ${sackDelta>0?'+':''}${sackDelta} sacs.`}</span></div>}
     {error&&<p className="data-error" role="alert">{error}</p>}

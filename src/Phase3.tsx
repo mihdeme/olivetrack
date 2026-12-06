@@ -1,3 +1,6 @@
+import {listResidualEarnings,type ResidualContribution} from './residual-data'
+import {kgLabel} from './residual-model'
+import type {ResidualTarget} from './ResidualEditor'
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { BadgeCheck, Coins, LockKeyhole, Save, Sprout, TriangleAlert } from 'lucide-react'
 import type { Attendance, HarvestGroup, WorkDay, Worker } from './phase2-data'
@@ -11,12 +14,14 @@ function errorText(error: unknown): string {
   return error instanceof Error ? error.message : 'Opération impossible.'
 }
 
-function GroupRecord({ group, members, harvest, earnings, extra, onSaved } : {
+function GroupRecord({ group, members, harvest, earnings, extra, residual, onResidual, onSaved } : {
   group: HarvestGroup
   members: Worker[]
   harvest?: GroupHarvest
   earnings: WorkerEarning[]
   extra?: ExtraProduction|null
+  residual?:ResidualContribution
+  onResidual?: (target:ResidualTarget)=>void
   onSaved: () => Promise<void>
 }) {
   const [sacks, setSacks] = useState(String(harvest?.sacks ?? 0))
@@ -62,26 +67,29 @@ function GroupRecord({ group, members, harvest, earnings, extra, onSaved } : {
       {harvest ? <span className="saved-chip"><LockKeyhole size={13}/> Enregistré</span> : <span className="draft-chip">Non enregistré</span>}
     </div>
     {harvest?<><div className="ot-harvest-record"><div><span>Sacs enregistrés</span><strong>{harvest.sacks}</strong></div><div><span>Tarif / sac</span><strong>{money(harvest.rate_cents)}</strong></div></div><details className="ot-harvest-edit"><summary>Modifier les sacs ou le tarif</summary>{entryForm}</details></>:entryForm}
+    {onResidual&&<button type="button" className="ot-residual-row" disabled={!members.length||pending} onClick={()=>onResidual({dayId:group.work_day_id,groupId:group.id,workerId:null,name:group.name,rate:harvest?.rate_cents??parsedRate??10000,members:members.length,existing:residual})}><span><strong>Kilos résiduels</strong><small>{residual?kgLabel(residual.weight_grams)+' · '+money(residual.amount_cents):'Ajouter un complément'}</small></span><span>{residual?'Modifier':'+'}</span></button>}
     {error && <p role="alert" className="data-error">{error}</p>}
     {harvest && <div className="harvest-result">
-      <div className="harvest-total"><span>Rémunération totale du groupe</span><strong>{money(harvest.total_cents)}</strong></div>
-      <details className="ot-disclosure"><summary>Répartition des gains · {earnings.length} ouvriers</summary><div className="harvest-worker-list">
+      <div className="harvest-total"><span>Rémunération totale du groupe</span><strong>{money(harvest.total_cents+(residual?.amount_cents??0))}</strong></div>
+      <details className="ot-disclosure"><summary>Répartition des sacs entiers · {earnings.length} ouvriers</summary><div className="harvest-worker-list">
         {earnings.map(row => {
           const worker = members.find(w => w.id===row.worker_id)
           return <div className="harvest-worker-row" key={row.worker_id}><span>{worker?.full_name ?? 'Ouvrier enregistré'}</span><strong>{money(row.amount_cents)}</strong></div>
         })}
       </div>
-      </details><div className="locked-note"><LockKeyhole size={15}/> Pour changer les membres, mets les sacs à zéro en cochant « Conserver les sacs physiques », puis réaffecte les sacs au groupe.</div>
+      </details><div className="locked-note"><LockKeyhole size={15}/> Pour changer les membres, annule d’abord le surplus éventuel, puis mets les sacs à zéro en cochant « Conserver les sacs physiques », puis réaffecte les sacs au groupe.</div>
     </div>}
   </div>
 }
 
-export function HarvestAccounting({ day, groups, attendance, workers, extra, onChanged, compact=false }: {
+export function HarvestAccounting({ day, groups, attendance, workers, extra, residuals=[], onResidual, onChanged, compact=false }: {
   day: WorkDay | null
   groups: HarvestGroup[]
   attendance: Attendance[]
   workers: Worker[]
   extra?: ExtraProduction|null
+  residuals?:ResidualContribution[]
+  onResidual?:(target:ResidualTarget)=>void
   onChanged: () => Promise<void>
   compact?:boolean
 }) {
@@ -110,7 +118,7 @@ export function HarvestAccounting({ day, groups, attendance, workers, extra, onC
       <div className="harvest-cards">{groups.map(group => {
         const harvest = harvests.find(h=>h.group_id===group.id)
         const members = attendance.filter(a=>a.group_id===group.id).map(a=>workers.find(w=>w.id===a.worker_id)).filter((w):w is Worker=>Boolean(w))
-        return <GroupRecord key={group.id} group={group} members={members} harvest={harvest} earnings={earnings.filter(e=>e.harvest_id===harvest?.id)} extra={extra} onSaved={afterSaved}/>
+        return <GroupRecord key={group.id} group={group} members={members} harvest={harvest} earnings={earnings.filter(e=>e.harvest_id===harvest?.id)} extra={extra} residual={residuals.find(r=>r.group_id===group.id)} onResidual={onResidual} onSaved={afterSaved}/>
       })}</div>}
   </section>
 }
@@ -121,7 +129,7 @@ export function WorkerEarningsSummary({ workers }: { workers: Worker[] }) {
   const [loading,setLoading] = useState(true)
   useEffect(()=>{
     let alive=true
-    void Promise.all([getAllEarnings(),listAllIndividualCompensations()]).then(([group,solo])=>{if(alive)setEarnings([...group,...solo.map(x=>({harvest_id:x.id,worker_id:x.worker_id,amount_cents:x.amount_cents}))])}).catch(e=>{if(alive)setError(errorText(e))}).finally(()=>{if(alive)setLoading(false)})
+    void Promise.all([getAllEarnings(),listAllIndividualCompensations(),listResidualEarnings()]).then(([group,solo,residual])=>{if(alive)setEarnings([...group,...solo.map(x=>({harvest_id:x.id,worker_id:x.worker_id,amount_cents:x.amount_cents})),...residual.map(x=>({harvest_id:x.contribution_id,worker_id:x.worker_id,amount_cents:x.amount_cents}))])}).catch(e=>{if(alive)setError(errorText(e))}).finally(()=>{if(alive)setLoading(false)})
     return()=>{alive=false}
   },[workers])
   const total = earnings.reduce((sum,e)=>sum+e.amount_cents,0)

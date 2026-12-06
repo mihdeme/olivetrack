@@ -46,6 +46,9 @@ function createContent(data:ReportData,kind:ReportKind,start:string,end:string):
    const key=i.work_day_id+'|'+i.worker_id
    earningByWorkerDay.set(key,(earningByWorkerDay.get(key)??0)+i.amount_cents)
   }
+  const residualById=new Map((data.residuals??[]).map(r=>[r.id,r]))
+  const residualWorkerDay=new Map<string,number>()
+  for(const e of data.residualEarnings??[]){const r=residualById.get(e.contribution_id);if(r){const key=r.work_day_id+'|'+e.worker_id;earningByWorkerDay.set(key,(earningByWorkerDay.get(key)??0)+e.amount_cents);residualWorkerDay.set(key,(residualWorkerDay.get(key)??0)+e.amount_cents)}}
   const indiv=new Map(data.individual.map(i=>[i.work_day_id+'|'+i.worker_id,i]))
   const attendance=data.attendances.filter(a=>{const date=dates.get(a.work_day_id);return Boolean(date&&period(date,start,end))})
    .sort((a,b)=>(dates.get(a.work_day_id)??'').localeCompare(dates.get(b.work_day_id)??'')||
@@ -59,10 +62,10 @@ function createContent(data:ReportData,kind:ReportKind,start:string,end:string):
     const solo=indiv.get(key)
     const mode=solo?.mode==='daily'?'Journée':solo?'Au sac':'Collectif / en attente'
     return {key:key+i,cells:[dates.get(a.work_day_id)??'',data.workers.find(w=>w.id===a.worker_id)?.full_name??'Ouvrier archivé',
-     a.group_id?groups.get(a.group_id)??'Groupe archivé':'Sans groupe',mode,money(earningByWorkerDay.get(key)??0)]}
+     a.group_id?groups.get(a.group_id)??'Groupe archivé':'Sans groupe',mode+(residualWorkerDay.has(key)?' + kg':''),money(earningByWorkerDay.get(key)??0)]}
    }),
    metrics:[{label:'Présences pointées',value:String(attendance.length)},{label:'Sacs récoltés',value:String(sacks)},{label:'Gains acquis',value:money(comp)},{label:'Journées actives',value:String(new Set(attendance.map(a=>a.work_day_id)).size)}],
-   footnote:'Les sacs collectifs sont comptés une seule fois par groupe. La production supplémentaire est incluse dans le total, indépendamment des salaires. Le nombre de sacs livrés chez les acheteurs est suivi séparément et ne doit pas être additionné aux sacs récoltés.'
+   footnote:'Les sacs collectifs sont comptés une seule fois par groupe. La production supplémentaire est comptée une fois. Les gains incluent les kilos résiduels rémunérés : '+money(sum((data.residuals??[]).filter(r=>period(dates.get(r.work_day_id)??'',start,end)).map(r=>r.amount_cents)))+'. Le nombre de sacs livrés chez les acheteurs est suivi séparément et ne doit pas être additionné aux sacs récoltés.'
   }
  }
  if(kind==='buyers'){

@@ -21,7 +21,7 @@ export function BackupPanel(){
   }finally{setBusy(false)}
  }
  return <details className="backup-panel">{confirm&&<ActionDialog title="Exporter les données privées" detail="Le fichier JSON contient les noms, téléphones, rémunérations et mouvements financiers NON CHIFFRÉS. Conserve-le dans un emplacement privé et protégé." onClose={()=>setConfirm(false)} onConfirm={exportData}/>}
-  <summary className="backup-panel-title"><Archive size={21}/><span><strong>Copie de sauvegarde</strong><small>Exporter les treize tables de la campagne (privé)</small></span></summary>
+  <summary className="backup-panel-title"><Archive size={21}/><span><strong>Copie de sauvegarde</strong><small>Exporter les seize tables de la campagne (privé)</small></span></summary>
   <div className="backup-content">
   <p>À conserver dans un espace privé sécurisé, idéalement avant la saison et chaque semaine. Le fichier JSON contient des données personnelles et financières <strong>non chiffrées</strong>.</p>
   <button type="button" className="backup-export" onClick={()=>setConfirm(true)} disabled={busy}>

@@ -1,3 +1,4 @@
+import {listResidualEarnings} from './residual-data'
 import { supabase } from './supabase'
 
 export type PaymentKind = 'advance' | 'weekly' | 'partial' | 'final' | 'reversal'
@@ -11,7 +12,7 @@ export type WorkerPayment = {
   reversal_of: string | null
   recorded_at: string
 }
-export type WorkerEarning = { worker_id: string; amount_cents: number }
+export type WorkerEarning = { worker_id: string; amount_cents: number; source?:'residual' }
 
 export const paymentLabels: Record<PaymentKind,string> = {
   advance:'Avance',
@@ -46,13 +47,13 @@ async function allPages<T>(table: 'worker_payments' | 'worker_earnings' | 'worke
 }
 
 export async function readPayroll(): Promise<{payments:WorkerPayment[];earnings:WorkerEarning[]}> {
-  const [payments, groupEarnings, individualEarnings] = await Promise.all([
+  const [payments, groupEarnings, individualEarnings, residual] = await Promise.all([
     allPages<WorkerPayment>('worker_payments','id,worker_id,payment_date,kind,amount_cents,note,reversal_of,recorded_at'),
     allPages<WorkerEarning>('worker_earnings','worker_id,amount_cents'),
-    allPages<WorkerEarning>('worker_day_compensations','worker_id,amount_cents')
+    allPages<WorkerEarning>('worker_day_compensations','worker_id,amount_cents'),listResidualEarnings()
   ])
   payments.sort((a,b) => b.payment_date.localeCompare(a.payment_date) || b.recorded_at.localeCompare(a.recorded_at))
-  return { payments, earnings: [...groupEarnings,...individualEarnings] }
+  return { payments, earnings: [...groupEarnings,...individualEarnings,...residual.map(r=>({...r,source:'residual' as const}))] }
 }
 
 export function summarizeWorker(workerId:string, earnings:WorkerEarning[], payments:WorkerPayment[]) {

@@ -1,7 +1,7 @@
 name: V2 browser and PDF
 on:
   push:
-    branches: ['phase-9-ux-v2', 'phase-10-redesign-v21']
+    branches: ['phase-9-ux-v2', 'phase-10-redesign-v21', 'phase-11-residual-kg']
   pull_request:
     branches: [main]
 permissions:
