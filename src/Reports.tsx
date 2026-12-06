@@ -115,7 +115,7 @@ function paginate(rows:ReportRow[],compact=false):ReportRow[][]{
  return result
 }
 function Pages({content,start,end,generated}:{content:Content;start:string;end:string;generated:string}){
- const pages=paginate(content.rows,content.title==='Bilan financier de campagne')
+ const pages=paginate(content.rows,content.title==='Bilan financier de campagne'||content.title==='Journal quotidien de récolte')
  const colwidth=content.columns.reduce((n,c)=>n+c.ratio,0)
  return <div className="report-document">
   {pages.map((page,index)=><article className="report-page" key={index}>
@@ -167,7 +167,7 @@ export function Reports(){
  const [prepared,setPrepared]=useState<{start:string;end:string;kind:ReportKind}|null>(null)
  const ready=Boolean(content&&prepared?.start===start&&prepared?.end===end&&prepared?.kind===kind)
  const validPeriod=Boolean(start&&end&&start<=end)
- const pageCount=ready&&content?paginate(content.rows,kind==='finance').length:0
+ const pageCount=ready&&content?paginate(content.rows,kind==='finance'||kind==='harvest').length:0
  useEffect(()=>{if(ready)readyRef.current?.scrollIntoView({block:'start'})},[ready])
  function invalidate(){setPrepared(null);setError('')}
  function setPeriod(from:string,to:string){setStart(from);setEnd(to);invalidate()}
