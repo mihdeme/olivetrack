@@ -35,7 +35,7 @@ async function setup(browser,width=390,scenario='normal'){
  }
  await context.route('https://olivetrack-test.invalid/**',async route=>{
   const req=route.request(),url=new URL(req.url()),name=url.pathname.split('/').at(-1)
-  const headers={'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'GET,POST,PATCH,DELETE,OPTIONS','access-control-expose-headers':'content-range','content-type':'application/json'}
+  const headers={'access-control-allow-origin':'*','access-control-allow-headers':req.headers()['access-control-request-headers']??'authorization,apikey,content-type,x-client-info,accept-profile,content-profile,range,range-unit,prefer,x-supabase-api-version','access-control-allow-methods':'GET,POST,PATCH,DELETE,OPTIONS','access-control-expose-headers':'content-range','content-type':'application/json'}
   if(req.method()==='OPTIONS')return route.fulfill({status:204,headers})
   if(url.pathname.includes('/rpc/')){const body=req.postDataJSON();calls.push({name,body});
   if(name==='save_residual_contribution'&&scenario==='residual'){
@@ -90,7 +90,7 @@ async function authChecks(browser,name){
  const jwt=()=>['eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9',Buffer.from(JSON.stringify({sub:identity,exp:Math.floor(new Date('2026-11-04T12:00:00Z').getTime()/1000)+86400,aud:'authenticated'})).toString('base64url'),'fixture'].join('.')
  await context.route('https://olivetrack-test.invalid/auth/v1/**',async route=>{
   const req=route.request(),path=new URL(req.url()).pathname
-  const headers={'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'GET,POST,OPTIONS','content-type':'application/json'}
+  const headers={'access-control-allow-origin':'*','access-control-allow-headers':req.headers()['access-control-request-headers']??'authorization,apikey,content-type,x-client-info,accept-profile,content-profile,range,range-unit,prefer,x-supabase-api-version','access-control-allow-methods':'GET,POST,OPTIONS','content-type':'application/json'}
   if(req.method()==='OPTIONS')return route.fulfill({status:204,headers,body:''})
   if(path.endsWith('/token')){const b=req.postDataJSON();if(b.password==='bad-pass')return route.fulfill({status:400,headers,body:JSON.stringify({code:'invalid_credentials',msg:'Invalid login credentials'})});logged=true;return route.fulfill({status:200,headers,body:JSON.stringify({access_token:jwt(),refresh_token:'fixture-refresh',token_type:'bearer',expires_in:86400,user:user()})})}
   if(path.endsWith('/user'))return route.fulfill({status:logged?200:401,headers,body:JSON.stringify(logged?user():{code:'session_not_found',msg:'Session missing'})})
@@ -100,7 +100,7 @@ async function authChecks(browser,name){
  try{
   await page.goto(origin+'?auth=1#/caisse');await wait(page.getByRole('heading',{name:'Bienvenue sur OliveTrack'}));assert.equal(await page.locator('.app-shell').count(),0);await page.screenshot({path:out+'/'+name+'-login.png'});await page.getByLabel('Adresse e-mail').fill('fixture@example.invalid');await page.getByLabel('Mot de passe').fill('bad-pass');await page.getByRole('button',{name:'Se connecter'}).click();await wait(page.getByRole('alert'));assert.equal(await page.locator('.app-shell').count(),0)
   identity='another-user';await page.getByLabel('Mot de passe').fill('valid-pass');await page.getByRole('button',{name:'Se connecter'}).click();await wait(page.getByText('Ce compte n’est pas autorisé',{exact:false}));assert.equal(await page.locator('.app-shell').count(),0)
-  identity='fixture-owner';await page.getByRole('button',{name:'Se connecter'}).click();await wait(page.locator('.app-shell'));await wait(page.locator('.ot-cash-value'));await page.reload();await wait(page.locator('.app-shell'));await page.getByRole('button',{name:'Paramètres'}).click();await page.getByRole('button',{name:'Se déconnecter'}).click();await wait(page.getByRole('heading',{name:'Bienvenue sur OliveTrack'}));assert.equal(await page.locator('.app-shell').count(),0);assert.deepEqual(errors,[]);console.log(name,'real App login / rejection / reload / logout OK')
+  identity='fixture-owner';await page.getByRole('button',{name:'Se connecter'}).click();await wait(page.locator('.app-shell'));await wait(page.locator('.ot-cash-value'));await page.reload();await wait(page.locator('.app-shell'));await wait(page.locator('.ot-cash-value'));await page.waitForLoadState('networkidle');await page.getByRole('button',{name:'Paramètres'}).click();await page.getByRole('button',{name:'Se déconnecter'}).click();await wait(page.getByRole('heading',{name:'Bienvenue sur OliveTrack'}));assert.equal(await page.locator('.app-shell').count(),0);await page.waitForLoadState('networkidle');assert.deepEqual(errors,[]);console.log(name,'real App login / rejection / reload / logout OK')
  }finally{await context.close()}
 }
 async function backupChecks(browser,name){
