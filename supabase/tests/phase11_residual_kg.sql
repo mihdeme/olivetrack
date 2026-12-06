@@ -1,0 +1,40 @@
+\set ON_ERROR_STOP on
+begin;
+set local role authenticated;
+select set_config('request.jwt.claim.sub','06070673-2b2b-4d95-bb32-c626404f0601',true);
+do $$
+declare d uuid; g uuid; a uuid; b uuid; c uuid; k uuid:=gen_random_uuid(); s0 bigint; s1 bigint; v integer; pay uuid;
+begin
+ select remaining_sacks into s0 from public.stock_summary;
+ insert into public.work_days(work_date) values('2026-09-01') returning id into d;
+ insert into public.workers(full_name) values('Residual A') returning id into a;
+ insert into public.workers(full_name) values('Residual B') returning id into b;
+ insert into public.workers(full_name) values('Residual C') returning id into c;
+ insert into public.harvest_groups(work_day_id,name) values(d,'Residual test') returning id into g;
+ perform public.bulk_attendance(d,array[a,b,c],'present',null);
+ perform public.bulk_attendance(d,array[a,b],'assign',g);
+ perform public.save_group_harvest(g,2,10000);
+ perform public.save_individual_compensation(d,c,'individual_sacks',1,10000);
+ perform public.save_daily_extra_production(d,1,'Existing physical sack');
+ execute 'set constraints all immediate'; execute 'set constraints all deferred';
+ select remaining_sacks into s0 from public.stock_summary;
+ pay:=public.record_worker_payment(a,10000,'final','2026-09-02','Previously paid',gen_random_uuid());
+ v:=public.save_residual_contribution(d,g,null,60000,80000,10000,0,k);
+ if v<>1 or public.save_residual_contribution(d,g,null,60000,80000,10000,0,k)<>1 then raise exception 'Retry failed';end if;
+ if (select sum(amount_cents) from public.residual_earnings where worker_id in(a,b))<>7500 then raise exception 'Group total wrong';end if;
+ if (select amount_cents from public.residual_earnings where worker_id=a)<>3750 then raise exception 'Share wrong';end if;
+ perform public.save_residual_contribution(d,null,c,20000,80000,10000,0,gen_random_uuid());
+ if (select amount_cents from public.residual_earnings where worker_id=c)<>2500 then raise exception 'Individual total wrong';end if;
+ perform public.record_worker_payment(a,3750,'final','2026-09-03','Residual balance',gen_random_uuid());
+ if (select amount_cents from public.worker_payments where id=pay)<>10000 then raise exception 'Historical payment changed';end if;
+ perform public.save_residual_contribution(d,g,null,1,80000,40000,1,gen_random_uuid());
+ if (select sum(amount_cents) from public.residual_earnings where worker_id in(a,b))<>1 then raise exception 'Cent rounding wrong';end if;
+ begin perform public.save_residual_contribution(d,g,null,20000,80000,10000,1,gen_random_uuid());raise exception 'Stale edit accepted';exception when serialization_failure then null;end;
+ perform public.save_residual_contribution(d,g,null,0,80000,10000,2,gen_random_uuid());
+ if exists(select 1 from public.residual_earnings where worker_id in(a,b)) then raise exception 'Cancellation failed';end if;
+ select remaining_sacks into s1 from public.stock_summary;
+ if s0<>s1 then raise exception 'Physical stock changed';end if;
+ if has_table_privilege('anon','public.residual_earnings','SELECT') or has_table_privilege('authenticated','public.residual_earnings','INSERT') then raise exception 'Unsafe grants';end if;
+ raise notice 'Residual retroactivity, rounding, retry, stock and payment ceiling OK';
+end $$;
+rollback;
