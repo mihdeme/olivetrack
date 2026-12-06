@@ -109,7 +109,7 @@ end $$;
 revoke all on function public.save_residual_contribution(uuid,uuid,uuid,integer,integer,integer,integer,uuid) from public,anon,authenticated;
 grant execute on function public.save_residual_contribution(uuid,uuid,uuid,integer,integer,integer,integer,uuid) to authenticated;
 -- Preserve attribution until explicitly removed. This also covers groups with zero whole sacks.
-create function olivetrack_private.guard_residual_attendance() returns trigger language plpgsql security definer set search_path='' as $
+create function olivetrack_private.guard_residual_attendance() returns trigger language plpgsql security definer set search_path='' as $$
 declare old_group uuid; new_group uuid; gid uuid;
 begin
  if tg_op<>'INSERT' then old_group:=old.group_id;end if;
