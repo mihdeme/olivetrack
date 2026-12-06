@@ -67,3 +67,6 @@ jobs:
         run: |
           psql -X -v ON_ERROR_STOP=1 -f supabase/pending/phase11_residual_kg.sql
           psql -X -v ON_ERROR_STOP=1 -f supabase/tests/phase11_residual_kg.sql
+
+      - name: Concurrent residual retries and payment ceilings (disposable DB)
+        run: bash supabase/tests/phase11_concurrency.sh
