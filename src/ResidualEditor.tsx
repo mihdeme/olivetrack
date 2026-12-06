@@ -15,7 +15,7 @@ export function ResidualEditor({target,onClose,onSaved}:{target:ResidualTarget;o
  const payload=useRef<ResidualInput|null>(null)
  useMutationGuard(busy||uncertain)
  const grams=parseGrams(kg),ref=parseGrams(reference,1000000),cents=parseRateCents(rate)
- const valid=grams!==null&&ref!==null&&ref>=1000&&cents!==null&&(grams===0||target.members>0)
+ const valid=grams!==null&&ref!==null&&ref>=1000&&cents!==null&&cents>=1&&cents<=1000000&&(grams===0||target.members>0)
  const amount=valid?residualAmount(grams!,ref!,cents!):0
  const changed=grams!==(old?.weight_grams??0)||(grams!==0&&(ref!==(old?.reference_grams??80000)||cents!==(old?.rate_cents??target.rate)))
  async function save(){

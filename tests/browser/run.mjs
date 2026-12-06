@@ -20,6 +20,7 @@ async function setup(browser,width=390,scenario='normal'){
  const context=await browser.newContext({viewport:{width,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:1,locale:'fr-FR'})
  const errors=[],calls=[],attempts=new Map()
  const fixtureData=structuredClone(data)
+ let residualRevision=0
  fixtureData.residual_contributions=[];fixtureData.residual_earnings=[];fixtureData.residual_requests=[]
  fixtureData.stock_control=[{id:'stock',enabled:true,revision:1}]
  if(scenario==='large'){
@@ -36,7 +37,20 @@ async function setup(browser,width=390,scenario='normal'){
   const req=route.request(),url=new URL(req.url()),name=url.pathname.split('/').at(-1)
   const headers={'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'GET,POST,PATCH,DELETE,OPTIONS','access-control-expose-headers':'content-range','content-type':'application/json'}
   if(req.method()==='OPTIONS')return route.fulfill({status:204,headers})
-  if(url.pathname.includes('/rpc/')){const body=req.postDataJSON();calls.push({name,body});if(scenario==='retry'&&['record_worker_payment','record_campaign_entry','record_stock_adjustment'].includes(name)){const key=name+':'+body.p_request_id;const n=(attempts.get(key)||0)+1;attempts.set(key,n);if(n===1){
+  if(url.pathname.includes('/rpc/')){const body=req.postDataJSON();calls.push({name,body});
+  if(name==='save_residual_contribution'&&scenario==='residual'){
+   const prior=fixtureData.residual_requests.find(x=>x.request_id===body.p_request)
+   if(prior){assert.deepEqual(prior.payload,body);return route.fulfill({status:200,headers,body:JSON.stringify(prior.result_revision)})}
+   const old=fixtureData.residual_contributions.find(x=>x.work_day_id===body.p_day&&x.group_id===body.p_group&&x.worker_id===body.p_worker)
+   if((old?.revision??0)!==body.p_expected_revision)return route.fulfill({status:409,headers,body:JSON.stringify({message:'Contribution modifiée : actualiser'})})
+   if(old){fixtureData.residual_contributions=fixtureData.residual_contributions.filter(x=>x.id!==old.id);fixtureData.residual_earnings=fixtureData.residual_earnings.filter(x=>x.contribution_id!==old.id)}
+   const rev=body.p_grams>0?++residualRevision:0
+   if(rev){const id=old?.id??'res-'+rev;const amount=Math.round(body.p_grams*body.p_rate/body.p_reference);const members=body.p_group?fixtureData.attendances.filter(x=>x.group_id===body.p_group).map(x=>x.worker_id).sort():[body.p_worker];fixtureData.residual_contributions.push({id,work_day_id:body.p_day,group_id:body.p_group,worker_id:body.p_worker,weight_grams:body.p_grams,reference_grams:body.p_reference,rate_cents:body.p_rate,amount_cents:amount,revision:rev});members.forEach((w,i)=>fixtureData.residual_earnings.push({contribution_id:id,worker_id:w,amount_cents:Math.floor(amount/members.length)+(i<amount%members.length?1:0)}))}
+   fixtureData.residual_requests.push({request_id:body.p_request,payload:body,result_revision:rev})
+   if(residualRevision===1&&rev===1)return route.fulfill({status:503,headers,body:JSON.stringify({message:'Réponse réseau perdue'})})
+   return route.fulfill({status:200,headers,body:JSON.stringify(rev)})
+  }
+if(scenario==='retry'&&['record_worker_payment','record_campaign_entry','record_stock_adjustment'].includes(name)){const key=name+':'+body.p_request_id;const n=(attempts.get(key)||0)+1;attempts.set(key,n);if(n===1){
    // Simulate a committed transaction whose response is lost; retry must not add a second row.
    if(name==='record_campaign_entry')fixtureData.campaign_ledger.push({id:'committed-'+body.p_request_id,kind:body.p_kind,entry_date:body.p_entry_date,buyer_id:body.p_buyer_id,harvest_date:body.p_harvest_date,sacks:body.p_sacks,weight_grams:body.p_weight_grams,unit_price_cents:body.p_unit_price_cents,amount_cents:body.p_amount_cents,category:body.p_category,method:body.p_method,reference:body.p_reference,note:body.p_note,reversal_of:null,created_at:'2026-11-04T12:00:00Z'})
    if(name==='record_worker_payment')fixtureData.worker_payments.push({id:'committed-'+body.p_request_id,worker_id:body.p_worker_id,payment_date:body.p_payment_date,kind:body.p_kind,amount_cents:body.p_amount_cents,note:body.p_note,reversal_of:null,recorded_at:'2026-11-04T12:00:00Z'})
@@ -96,6 +110,31 @@ async function backupChecks(browser,name){
   await page.goto(origin+'#/bilans');await wait(page.getByRole('button',{name:'Générer l’aperçu A4'}));await page.locator('.backup-panel summary').click();await page.getByRole('button',{name:'Exporter mes données (.json)'}).click();await wait(page.getByRole('dialog',{name:'Exporter les données privées'}));const downloadEvent=page.waitForEvent('download');await page.getByRole('button',{name:'Confirmer',exact:true}).click();const download=await downloadEvent;const backup=JSON.parse(readFileSync(await download.path(),'utf8'));assert.equal(backup.schema,'olivetrack-export-v3');assert.equal(Object.keys(backup.tables).length,16);for(const [table,rows] of Object.entries(backup.tables))assert.equal(backup.row_counts[table],rows.length);assert.equal(backup.tables.workers.length,90);assert.equal(backup.tables.worker_earnings.length,1440);assert.equal(new Set(backup.tables.worker_earnings.map(e=>e.harvest_id+'|'+e.worker_id)).size,1440);assert.equal(backup.tables.attendances.length,1441);assert.equal(backup.tables.stock_control.length,1);await wait(page.getByText('Sauvegarde préparée :',{exact:false}));assert.deepEqual(errors,[]);console.log(name,'large campaign (1440 earnings) and actual JSON download OK')
  }finally{await context.close()}
 }
+async function residualChecks(browser,name,width){
+ const {context,page,calls,errors}=await setup(browser,width,'residual')
+ const norm=s=>s.replace(/[\s\u202f\u00a0]/g,'')
+ const group=()=>page.locator('.harvest-card').first()
+ const hero=()=>page.locator('.field-hero-stats')
+ const editor=()=>page.getByRole('dialog',{name:'Kilos résiduels',exact:true})
+ const edit=async(row,kg,rate,reference='80')=>{
+  await row.click();await wait(editor());await editor().getByLabel('Kilos résiduels (kg)',{exact:true}).fill(kg);await editor().getByLabel('Tarif / sac (DH)',{exact:true}).fill(rate);await editor().getByLabel('Référence sac (kg)',{exact:true}).fill(reference)
+ }
+ const confirm=async(button='Enregistrer le surplus',title='Confirmer les kilos résiduels')=>{
+  await editor().getByRole('button',{name:button,exact:true}).click();const d=page.getByRole('dialog',{name:title});await wait(d);await d.getByRole('button',{name:'Confirmer',exact:true}).click()
+ }
+ const close=()=>page.waitForFunction(()=>!document.querySelector('dialog[open]'))
+ try{
+  await page.goto(origin+'#/recolte/gains');await wait(group());await page.getByLabel('Date de récolte').fill('2026-11-02');await wait(group());await page.waitForFunction(()=>document.querySelector('.field-date-label input').value==='2026-11-02'&&document.querySelectorAll('.harvest-card').length===3)
+  await edit(group().locator('.ot-residual-row'),'60','100');assert.match(norm(await editor().innerText()),/75(?:,00)?DH/);await noOverflow(page);await page.screenshot({path:out+'/'+name+'-residual-editor-'+width+'.png'})
+  await confirm();await wait(page.getByRole('dialog',{name:'Confirmer les kilos résiduels'}).getByRole('alert'));await page.getByRole('dialog',{name:'Confirmer les kilos résiduels'}).getByRole('button',{name:'Retour',exact:true}).click();await wait(editor().getByRole('button',{name:'Réessayer le même surplus'}));assert.ok(await editor().getByLabel('Kilos résiduels (kg)',{exact:true}).isDisabled());await confirm('Réessayer le même surplus');await close();await wait(group().getByText('60 kg',{exact:false}));assert.deepEqual(calls.filter(c=>c.name==='save_residual_contribution').map(c=>c.body),[calls.find(c=>c.name==='save_residual_contribution').body,calls.find(c=>c.name==='save_residual_contribution').body]);assert.equal(calls.find(c=>c.name==='save_residual_contribution').body.p_day,'d1');assert.match(norm(await hero().innerText()),/9075/);assert.match(norm(await hero().innerText()),/Sacs90/);await noOverflow(page);await page.screenshot({path:out+'/'+name+'-residual-group-'+width+'.png'})
+  await edit(group().locator('.ot-residual-row'),'80','120');await confirm();await close();await wait(group().getByText('80 kg',{exact:false}));assert.match(norm(await hero().innerText()),/9120/)
+  await page.goto(origin+'#/accueil');await page.waitForFunction(()=>document.querySelector('.ot-stock-main strong')?.textContent==='330');assert.match(norm(await page.locator('.ot-home-balances').innerText()),/27120/)
+  await page.goto(origin+'#/bilans');await wait(page.getByRole('button',{name:'Générer l’aperçu A4'}));await page.getByRole('button',{name:/Récolte quotidienne/}).click();await page.getByLabel('Du',{exact:true}).fill('2026-11-02');await page.getByLabel('Au',{exact:true}).fill('2026-11-02');await page.getByRole('button',{name:'Générer l’aperçu A4'}).click();await wait(page.getByText('Rapport prêt',{exact:true}));assert.match(norm(await page.locator('.report-document').innerText()),/9120/);assert.match(await page.locator('.report-document').innerText(),/kilos résiduels/);await geometry(page);await page.screenshot({path:out+'/'+name+'-residual-report-'+width+'.png'})
+  await page.locator('.backup-panel summary').click();await page.getByRole('button',{name:'Exporter mes données (.json)'}).click();const d=page.getByRole('dialog',{name:'Exporter les données privées'});await wait(d);const dl=page.waitForEvent('download');await d.getByRole('button',{name:'Confirmer',exact:true}).click();const backup=JSON.parse(readFileSync(await (await dl).path(),'utf8'));assert.equal(backup.tables.residual_contributions.length,1);assert.equal(backup.tables.residual_earnings.length,30);assert.equal(backup.tables.residual_earnings.reduce((s,r)=>s+r.amount_cents,0),12000);assert.equal(backup.tables.residual_requests.length,2);await close()
+  await page.goto(origin+'#/recolte/gains');await wait(group());await page.getByLabel('Date de récolte').fill('2026-11-02');await wait(group().getByText('80 kg',{exact:false}));await edit(group().locator('.ot-residual-row'),'0','120');await confirm('Annuler le surplus','Annuler les kilos résiduels');await close();await wait(group().getByText('Ajouter un complément'));assert.match(norm(await hero().innerText()),/9000/)
+  await page.getByLabel('Date de récolte').fill('2026-11-05');const solo=page.locator('.ot-individual-residual').first();await wait(solo);await edit(solo.locator('.ot-residual-row'),'25,5','100');assert.match(norm(await editor().innerText()),/31,88DH/);await confirm();await close();await wait(solo.getByText('25,5 kg',{exact:false}));assert.match(norm(await hero().innerText()),/31,88/);assert.match(norm(await hero().innerText()),/Sacs0/);await noOverflow(page);await page.screenshot({path:out+'/'+name+'-residual-individual-'+width+'.png'});assert.deepEqual(errors,[]);console.log(name,width,'residual retroactivity, retry, correction, backup, report, cancellation and individual OK')
+ }finally{await context.close()}
+}
 for(const [name,engine] of [['chromium',chromium],['webkit',webkit]]){
  const browser=await engine.launch({headless:true})
  try{
@@ -136,6 +175,8 @@ for(const [name,engine] of [['chromium',chromium],['webkit',webkit]]){
   await retryChecks(browser,name);
   await authChecks(browser,name);
   await backupChecks(browser,name);
+  await residualChecks(browser,name,390);
+  await residualChecks(browser,name,320);
   const empty=await setup(browser,390,'empty');await empty.page.goto(origin+'#/accueil');await empty.page.waitForFunction(()=>document.querySelector('.ot-stock-main strong')?.textContent==='0');assert.match(await empty.page.locator('.ot-today').innerText(),/0 ouvriers sur 0/);assert.match(await empty.page.locator('.ot-today').innerText(),/0 sacs enregistrés/);await checkHomeGeometry(empty.page);await empty.page.screenshot({path:out+'/'+name+'-home-empty.png'});await empty.page.goto(origin+'#/caisse');await wait(empty.page.getByText('Aucune opération enregistrée.',{exact:false}));assert.equal(await empty.page.locator('.ot-transaction-row').count(),0);await noOverflow(empty.page);await empty.page.screenshot({path:out+'/'+name+'-cash-empty.png'});await empty.page.goto(origin+'#/bilans');await wait(empty.page.getByRole('button',{name:'Générer l’aperçu A4'}));await empty.page.getByRole('button',{name:'Générer l’aperçu A4'}).click();await wait(empty.page.getByText('Rapport prêt',{exact:true}));await wait(empty.page.getByText('Aucune donnée pour cette période.'));await geometry(empty.page);await empty.page.screenshot({path:out+'/'+name+'-reports-empty.png'});assert.deepEqual(empty.errors,[]);await empty.context.close()
   const failed=await setup(browser,390,'error');await failed.page.goto(origin+'#/accueil');await wait(failed.page.getByRole('alert'));assert.equal(await failed.page.locator('.ot-stock-main strong').innerText(),'—');assert.equal(await failed.page.getByRole('button',{name:'Réessayer'}).count(),1);await failed.page.screenshot({path:out+'/'+name+'-home-error.png'});await failed.page.goto(origin+'#/bilans');await wait(failed.page.getByRole('button',{name:'Générer l’aperçu A4'}));await failed.page.getByRole('button',{name:'Générer l’aperçu A4'}).click();await wait(failed.page.getByRole('alert'));assert.equal(await failed.page.getByRole('button',{name:'Imprimer / Enregistrer PDF'}).count(),0);await failed.page.screenshot({path:out+'/'+name+'-reports-error.png'});assert.deepEqual(failed.errors,[]);await failed.context.close()
  }finally{await browser.close()}
