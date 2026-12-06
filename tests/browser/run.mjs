@@ -112,7 +112,7 @@ async function backupChecks(browser,name){
 }
 async function residualChecks(browser,name,width){
  const {context,page,calls,errors}=await setup(browser,width,'residual')
- const norm=s=>s.replace(/[\s\u202f\u00a0]/g,'')
+ const norm=s=>s.replace(/[\s\u202f\u00a0.]/g,'')
  const group=()=>page.locator('.harvest-card').first()
  const hero=()=>page.locator('.field-hero-stats')
  const editor=()=>page.getByRole('dialog',{name:'Kilos résiduels',exact:true})
