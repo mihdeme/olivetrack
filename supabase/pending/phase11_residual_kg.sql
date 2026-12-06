@@ -1,5 +1,6 @@
 -- Pending additive migration; apply only at GO 3 after a fresh private backup.
 begin;
+create sequence olivetrack_private.residual_revision_seq as integer;
 create table public.residual_contributions (
  id uuid primary key default gen_random_uuid(),
  owner_id uuid not null,
@@ -10,7 +11,7 @@ create table public.residual_contributions (
  reference_grams integer not null check(reference_grams between 1000 and 1000000),
  rate_cents integer not null check(rate_cents between 1 and 1000000),
  amount_cents bigint generated always as (round(weight_grams::numeric*rate_cents/reference_grams)::bigint) stored,
- revision integer not null default 1,
+ revision integer not null default nextval('olivetrack_private.residual_revision_seq'::regclass),
  updated_at timestamptz not null default now(),
  check(num_nonnulls(group_id,worker_id)=1),
  unique(id,owner_id),
@@ -96,7 +97,7 @@ begin
    insert into public.residual_contributions(owner_id,work_day_id,group_id,worker_id,weight_grams,reference_grams,rate_cents)
    values(o,p_day,p_group,p_worker,p_grams,p_reference,p_rate) returning id,revision,amount_cents into cid,rev,total;
   else
-   update public.residual_contributions set weight_grams=p_grams,reference_grams=p_reference,rate_cents=p_rate,revision=revision+1,updated_at=now() where id=old_row.id returning id,revision,amount_cents into cid,rev,total;
+   update public.residual_contributions set weight_grams=p_grams,reference_grams=p_reference,rate_cents=p_rate,revision=nextval('olivetrack_private.residual_revision_seq'::regclass),updated_at=now() where id=old_row.id returning id,revision,amount_cents into cid,rev,total;
   end if;
   delete from public.residual_earnings where contribution_id=cid;
   insert into public.residual_earnings(contribution_id,owner_id,worker_id,amount_cents)
@@ -108,8 +109,14 @@ end $$;
 revoke all on function public.save_residual_contribution(uuid,uuid,uuid,integer,integer,integer,integer,uuid) from public,anon,authenticated;
 grant execute on function public.save_residual_contribution(uuid,uuid,uuid,integer,integer,integer,integer,uuid) to authenticated;
 -- Preserve attribution until explicitly removed. This also covers groups with zero whole sacks.
-create function olivetrack_private.guard_residual_attendance() returns trigger language plpgsql security definer set search_path='' as $$
+create function olivetrack_private.guard_residual_attendance() returns trigger language plpgsql security definer set search_path='' as $
+declare old_group uuid; new_group uuid; gid uuid;
 begin
+ if tg_op<>'INSERT' then old_group:=old.group_id;end if;
+ if tg_op<>'DELETE' then new_group:=new.group_id;end if;
+ for gid in select distinct x.g from (values(old_group),(new_group)) x(g) where x.g is not null order by x.g loop
+  perform 1 from public.harvest_groups where id=gid for update;
+ end loop;
  if tg_op='UPDATE' and old.group_id is not distinct from new.group_id and old.worker_id=new.worker_id and old.work_day_id=new.work_day_id then return new;end if;
  if tg_op<>'INSERT' then
   if exists(select 1 from public.residual_contributions c where c.work_day_id=old.work_day_id and (c.group_id=old.group_id or c.worker_id=old.worker_id)) then raise exception 'Retirer les kilos résiduels avant de modifier cette présence' using errcode='23514';end if;
